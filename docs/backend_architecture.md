@@ -152,9 +152,11 @@ Les index nécessaires à ces requêtes se trouvent dans
 ### Phase 2 - Connexion Firestore
 
 - Modèles Firestore et conversion des `Timestamp` : implémentés pour les
-  séances et les modifications de séances.
+  filières, semestres, groupes, séances et modifications de séances.
 - Source distante et repositories : les écoutes Firestore, filtres, tris et
-  opérations CRUD sont implémentés dans `lib/data/`.
+  opérations CRUD des séances sont implémentés dans `lib/data/`. Le catalogue
+  académique actif est également lu en temps réel.
+- Le choix de filière, semestre et groupe est persisté localement.
 - Initialisation Firebase et authentification enseignant.
 
 L'application doit encore être configurée avec le projet Firebase de l'équipe

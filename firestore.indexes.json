@@ -1,6 +1,33 @@
 {
   "indexes": [
     {
+      "collectionGroup": "filieres",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "actif", "order": "ASCENDING" },
+        { "fieldPath": "code", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "semestres",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "filiereId", "order": "ASCENDING" },
+        { "fieldPath": "actif", "order": "ASCENDING" },
+        { "fieldPath": "code", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "groupes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "filiereId", "order": "ASCENDING" },
+        { "fieldPath": "semestreId", "order": "ASCENDING" },
+        { "fieldPath": "actif", "order": "ASCENDING" },
+        { "fieldPath": "code", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "seances",
       "queryScope": "COLLECTION",
       "fields": [
