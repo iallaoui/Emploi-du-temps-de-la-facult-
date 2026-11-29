@@ -151,10 +151,15 @@ Les index nécessaires à ces requêtes se trouvent dans
 
 ### Phase 2 - Connexion Firestore
 
-- Modèles Firestore et conversion des `Timestamp`.
-- Sources de données distantes.
-- Implémentation des repositories.
+- Modèles Firestore et conversion des `Timestamp` : implémentés pour les
+  séances et les modifications de séances.
+- Source distante et repositories : les écoutes Firestore, filtres, tris et
+  opérations CRUD sont implémentés dans `lib/data/`.
 - Initialisation Firebase et authentification enseignant.
+
+L'application doit encore être configurée avec le projet Firebase de l'équipe
+avant de pouvoir exécuter ces appels contre une base réelle. Les erreurs
+Firestore (permissions, réseau ou index manquant) sont propagées à l'appelant.
 
 ### Phase 3 - Validation
 
