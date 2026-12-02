@@ -11,6 +11,8 @@ class AppTheme {
   static const Color tdColor = Color(0xFFEF6C00); // Travaux Dirigés
   static const Color tpColor = Color(0xFF2E7D32); // Travaux Pratiques
 
+  static ThemeData get light => lightTheme;
+
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: primaryColor,
