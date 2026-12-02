@@ -1,24 +1,43 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
-abstract final class AppTheme {
-  static const seedColor = Color(0xFF1565C0);
+class AppTheme {
+  AppTheme._();
 
-  static ThemeData get light {
+  static const Color primaryColor = Color(0xFF1A4B84);
+  static const Color secondaryColor = Color(0xFF2E7D32);
+
+  // Couleurs par type de séance
+  static const Color cmColor = Color(0xFF1565C0); // Cours Magistral
+  static const Color tdColor = Color(0xFFEF6C00); // Travaux Dirigés
+  static const Color tpColor = Color(0xFF2E7D32); // Travaux Pratiques
+
+  static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
+      seedColor: primaryColor,
       brightness: Brightness.light,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: const Color(0xFFF7F9FC),
       appBarTheme: AppBarTheme(
-        backgroundColor: colorScheme.surface,
-        foregroundColor: colorScheme.onSurface,
         centerTitle: false,
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
+        elevation: 0,
       ),
-      cardTheme: const CardThemeData(elevation: 1, margin: EdgeInsets.zero),
+      cardTheme: CardThemeData(
+        elevation: 1,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        filled: true,
+      ),
     );
   }
 }
