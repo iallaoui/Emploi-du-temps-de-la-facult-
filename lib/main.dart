@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'app/app.dart';
@@ -30,7 +30,6 @@ Future<void> main() async {
       // options: DefaultFirebaseOptions.currentPlatform,
     );
   } catch (error) {
-    // Affiche l'erreur au lieu d'un écran blanc (Firebase pas encore configuré).
     runApp(_StartupErrorApp(error: error));
     return;
   }
@@ -57,6 +56,7 @@ Future<void> main() async {
             TimetableFirestoreDataSource(firestore),
           ),
         ),
+        // Nous ajouterons ici ChangeNotifierProvider<TimetableController> à l'étape suivante.
       ],
       child: const EmploiDuTempsApp(),
     ),
