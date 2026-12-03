@@ -39,6 +39,34 @@ void main() {
     expect(find.text('Développement mobile'), findsWidgets);
   });
 
+  testWidgets('ouvre les annonces et filtre les changements de salle', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FrontendApp());
+    await tester.tap(find.text('Annonces').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Changement de salle - TP Développement mobile'),
+      findsOneWidget,
+    );
+    expect(find.text('Rappel du contrôle continu'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Salles'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Changement de salle - TP Développement mobile'),
+      findsOneWidget,
+    );
+    expect(find.text('Rappel du contrôle continu'), findsNothing);
+  });
+
   testWidgets('navigation relie la connexion et le tableau de bord', (
     tester,
   ) async {

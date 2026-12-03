@@ -4,8 +4,8 @@ Ce dossier contient une application Flutter Web indépendante de l'initialisatio
 Firebase. L'application démarre directement sur le tableau de bord étudiant.
 L'écran de connexion reste disponible comme prototype, sans authentification
 réelle. Le générateur réutilise l'algorithme du dépôt principal et ses données
-de démonstration. Ouvrez-le depuis la carte « Emploi du temps » ou le menu
-latéral.
+de démonstration. La page Annonces affiche également des exemples de démonstration.
+Ouvrez ces pages depuis les cartes du tableau de bord ou le menu latéral.
 
 Depuis la racine du dépôt, lancez :
 

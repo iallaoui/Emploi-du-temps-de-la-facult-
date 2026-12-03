@@ -42,6 +42,22 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
     }
   }
 
+  void _openSection(String label, {bool showMessage = true}) {
+    final route = switch (label) {
+      'Emploi du temps' => '/generator',
+      'Annonces' => '/announcements',
+      _ => null,
+    };
+
+    if (route == null) {
+      _selectItem(label, showMessage: showMessage);
+      return;
+    }
+
+    setState(() => _activeNav = label);
+    Navigator.of(context).pushNamed(route);
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -51,12 +67,7 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
           activeNav: _activeNav,
           onSelectNav: (label) {
             if (!isWide) Navigator.of(context).pop();
-            if (label == 'Emploi du temps') {
-              setState(() => _activeNav = label);
-              Navigator.of(context).pushNamed('/generator');
-            } else {
-              _selectItem(label, showMessage: label != 'Aperçu');
-            }
+            _openSection(label, showMessage: label != 'Aperçu');
           },
           onLogout: () => Navigator.of(context).pushReplacementNamed('/login'),
         );
@@ -96,13 +107,8 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
                             constraints: const BoxConstraints(maxWidth: 1100),
                             child: _ServicesPanel(
                               services: _services,
-                              onTapService: (service) {
-                                if (service.title == 'Emploi du temps') {
-                                  Navigator.of(context).pushNamed('/generator');
-                                } else {
-                                  _selectItem(service.title);
-                                }
-                              },
+                              onTapService: (service) =>
+                                  _openSection(service.title),
                             ),
                           ),
                         ),
