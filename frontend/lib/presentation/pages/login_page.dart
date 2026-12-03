@@ -1,11 +1,7 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/ump_logo.dart';
-import 'campus_dashboard_page.dart';
 
-/// Page de connexion inspirée de l'espace numérique UMP (students.ump.ma/login).
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -17,41 +13,19 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _captchaController = TextEditingController();
-
   bool _obscurePassword = true;
-  String _selectedLang = 'FR';
-  String _captchaCode = '4377W';
-
-  static const _captchaChars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _captchaController.dispose();
     super.dispose();
-  }
-
-  void _refreshCaptcha() {
-    final random = Random();
-    setState(() {
-      _captchaCode = List.generate(
-        5,
-        (_) => _captchaChars[random.nextInt(_captchaChars.length)],
-      ).join();
-      _captchaController.clear();
-    });
   }
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => const CampusDashboardPage(),
-      ),
-    );
+    Navigator.of(context).pushReplacementNamed('/dashboard');
   }
 
   @override
@@ -59,32 +33,11 @@ class _LoginPageState extends State<LoginPage> {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 840;
-          if (isWide) {
+          if (constraints.maxWidth >= 840) {
             return Row(
               children: [
-                const Expanded(
-                  flex: 11,
-                  child: _BrandLeftPanel(),
-                ),
-                Expanded(
-                  flex: 10,
-                  child: _LoginRightPanel(
-                    formKey: _formKey,
-                    emailController: _emailController,
-                    passwordController: _passwordController,
-                    captchaController: _captchaController,
-                    obscurePassword: _obscurePassword,
-                    selectedLang: _selectedLang,
-                    captchaCode: _captchaCode,
-                    onToggleObscure: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
-                    onSelectLang: (lang) =>
-                        setState(() => _selectedLang = lang),
-                    onRefreshCaptcha: _refreshCaptcha,
-                    onSubmit: _submit,
-                  ),
-                ),
+                Expanded(flex: 11, child: const _BrandPanel()),
+                Expanded(flex: 9, child: _buildLoginPanel()),
               ],
             );
           }
@@ -94,22 +47,9 @@ class _LoginPageState extends State<LoginPage> {
               children: [
                 const SizedBox(
                   width: double.infinity,
-                  child: _BrandLeftPanel(compact: true),
+                  child: _BrandPanel(compact: true),
                 ),
-                _LoginRightPanel(
-                  formKey: _formKey,
-                  emailController: _emailController,
-                  passwordController: _passwordController,
-                  captchaController: _captchaController,
-                  obscurePassword: _obscurePassword,
-                  selectedLang: _selectedLang,
-                  captchaCode: _captchaCode,
-                  onToggleObscure: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                  onSelectLang: (lang) => setState(() => _selectedLang = lang),
-                  onRefreshCaptcha: _refreshCaptcha,
-                  onSubmit: _submit,
-                ),
+                SizedBox(width: double.infinity, child: _buildLoginPanel()),
               ],
             ),
           );
@@ -117,10 +57,22 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
+
+  Widget _buildLoginPanel() {
+    return _LoginPanel(
+      formKey: _formKey,
+      emailController: _emailController,
+      passwordController: _passwordController,
+      obscurePassword: _obscurePassword,
+      onTogglePassword: () =>
+          setState(() => _obscurePassword = !_obscurePassword),
+      onSubmit: _submit,
+    );
+  }
 }
 
-class _BrandLeftPanel extends StatelessWidget {
-  const _BrandLeftPanel({this.compact = false});
+class _BrandPanel extends StatelessWidget {
+  const _BrandPanel({this.compact = false});
 
   final bool compact;
 
@@ -129,72 +81,50 @@ class _BrandLeftPanel extends StatelessWidget {
     return Container(
       color: Colors.white,
       padding: EdgeInsets.symmetric(
-        horizontal: 32,
-        vertical: compact ? 36 : 48,
+        horizontal: 28,
+        vertical: compact ? 28 : 40,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          UmpDiamondLogo(size: compact ? 96 : 140),
-          const SizedBox(height: 6),
-          const Text(
-            'ⵜⴰⵙⴷⴰⵡⵉⵜ ⵏ ⵎⵓⵃⴰⵎⵎⴰⴷ ⴰⵎⵣⵡⴰⵔⵓ ⵡⵓⵊⴷⴰ',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: UmpCampusColors.textMuted,
-              letterSpacing: 0.4,
-            ),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(width: 48, height: 1, color: UmpCampusColors.cardBorder),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  'DEPUIS 1978',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.6,
-                    color: UmpCampusColors.accentTeal,
-                  ),
-                ),
-              ),
-              Container(width: 48, height: 1, color: UmpCampusColors.cardBorder),
-            ],
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'UNIVERSITÉ MOHAMMED PREMIER\nOUJDA',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-              color: UmpCampusColors.goldText,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'جامعة محمد الأول',
-            style: TextStyle(
-              fontSize: 14,
-              color: UmpCampusColors.textMuted,
-            ),
-          ),
+          UmpCampusMark(size: compact ? 76 : 92),
           const SizedBox(height: 18),
           const Text(
-            'Plateforme académique, pédagogique et\nadministrative',
+            'UNIVERSITÉ MOHAMMED PREMIER OUJDA',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13,
-              color: UmpCampusColors.textMuted,
-              height: 1.4,
+              color: UmpCampusColors.darkBrown,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
             ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'DEPUIS 1978',
+            style: TextStyle(
+              color: UmpCampusColors.accentTeal,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.8,
+            ),
+          ),
+          const SizedBox(height: 30),
+          const SizedBox(
+            width: 260,
+            child: Divider(height: 1, color: UmpCampusColors.cardBorder),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Faculté des Sciences Oujda',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: UmpCampusColors.textMuted, fontSize: 13),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Plateforme académique & emploi du temps',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: UmpCampusColors.textMuted, fontSize: 13),
           ),
         ],
       ),
@@ -202,55 +132,37 @@ class _BrandLeftPanel extends StatelessWidget {
   }
 }
 
-class _LoginRightPanel extends StatelessWidget {
-  const _LoginRightPanel({
+class _LoginPanel extends StatelessWidget {
+  const _LoginPanel({
     required this.formKey,
     required this.emailController,
     required this.passwordController,
-    required this.captchaController,
     required this.obscurePassword,
-    required this.selectedLang,
-    required this.captchaCode,
-    required this.onToggleObscure,
-    required this.onSelectLang,
-    required this.onRefreshCaptcha,
+    required this.onTogglePassword,
     required this.onSubmit,
   });
 
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
   final TextEditingController passwordController;
-  final TextEditingController captchaController;
   final bool obscurePassword;
-  final String selectedLang;
-  final String captchaCode;
-  final VoidCallback onToggleObscure;
-  final ValueChanged<String> onSelectLang;
-  final VoidCallback onRefreshCaptcha;
+  final VoidCallback onTogglePassword;
   final VoidCallback onSubmit;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       color: UmpCampusColors.darkBrown,
-      padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 40),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: const BoxConstraints(maxWidth: 380),
           child: Form(
             key: formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: _LanguageSelector(
-                    selectedLang: selectedLang,
-                    onSelect: onSelectLang,
-                  ),
-                ),
-                const SizedBox(height: 28),
                 const Text(
                   'ESPACE NUMÉRIQUE',
                   style: TextStyle(
@@ -260,31 +172,28 @@ class _LoginRightPanel extends StatelessWidget {
                     letterSpacing: 1.4,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 12),
                 const Text(
                   'Connexion',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 32,
+                    fontSize: 30,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 const Text(
-                  'Accédez à votre espace de travail',
-                  style: TextStyle(
-                    color: Color(0xFFD6C7BE),
-                    fontSize: 13,
-                  ),
+                  'Accédez à votre emploi du temps',
+                  style: TextStyle(color: Color(0xFFD6C7BE), fontSize: 14),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 30),
                 const _FieldLabel('EMAIL OU IDENTIFIANT'),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
                   style: const TextStyle(color: Colors.white),
-                  decoration: _darkInputDecoration(
+                  decoration: _inputDecoration(
                     hint: 'vous@ump.ac.ma',
                     prefixIcon: Icons.person_outline,
                   ),
@@ -302,10 +211,14 @@ class _LoginRightPanel extends StatelessWidget {
                   controller: passwordController,
                   obscureText: obscurePassword,
                   style: const TextStyle(color: Colors.white),
-                  decoration: _darkInputDecoration(
+                  decoration: _inputDecoration(
                     hint: '••••••••',
                     prefixIcon: Icons.lock_outline,
                     suffixIcon: IconButton(
+                      onPressed: onTogglePassword,
+                      tooltip: obscurePassword
+                          ? 'Afficher le mot de passe'
+                          : 'Masquer le mot de passe',
                       icon: Icon(
                         obscurePassword
                             ? Icons.visibility_outlined
@@ -313,7 +226,6 @@ class _LoginRightPanel extends StatelessWidget {
                         color: const Color(0xFFBBA99E),
                         size: 20,
                       ),
-                      onPressed: onToggleObscure,
                     ),
                   ),
                   validator: (value) {
@@ -323,82 +235,7 @@ class _LoginRightPanel extends StatelessWidget {
                     return null;
                   },
                 ),
-                const SizedBox(height: 18),
-                const _FieldLabel('CODE DE SÉCURITÉ'),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F3F3),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        captchaCode,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 3,
-                          color: Color(0xFF222222),
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      onPressed: onRefreshCaptcha,
-                      tooltip: 'Nouveau code',
-                      icon: const Icon(
-                        Icons.refresh,
-                        color: Color(0xFFD6C7BE),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: captchaController,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: _darkInputDecoration(
-                    hint: 'Recopiez les caractères affichés',
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Veuillez recopier le code de sécurité';
-                    }
-                    if (value.trim().toUpperCase() != captchaCode) {
-                      return 'Code de sécurité incorrect';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Veuillez contacter la scolarité pour réinitialiser votre mot de passe.',
-                          ),
-                        ),
-                      );
-                    },
-                    child: const Text(
-                      'Mot de passe oublié ?',
-                      style: TextStyle(
-                        color: UmpCampusColors.accentTeal,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 26),
                 SizedBox(
                   height: 48,
                   child: ElevatedButton(
@@ -406,9 +243,7 @@ class _LoginRightPanel extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: UmpCampusColors.accentOrange,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
+                      shape: const StadiumBorder(),
                       elevation: 0,
                     ),
                     child: const Row(
@@ -418,7 +253,7 @@ class _LoginRightPanel extends StatelessWidget {
                           'SE CONNECTER',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            letterSpacing: 1.0,
+                            letterSpacing: 0.6,
                           ),
                         ),
                         SizedBox(width: 8),
@@ -435,9 +270,9 @@ class _LoginRightPanel extends StatelessWidget {
     );
   }
 
-  InputDecoration _darkInputDecoration({
+  InputDecoration _inputDecoration({
     required String hint,
-    IconData? prefixIcon,
+    required IconData prefixIcon,
     Widget? suffixIcon,
   }) {
     return InputDecoration(
@@ -445,25 +280,23 @@ class _LoginRightPanel extends StatelessWidget {
       hintStyle: const TextStyle(color: Color(0xFF9E8A7E), fontSize: 14),
       filled: true,
       fillColor: UmpCampusColors.darkBrownSurface,
-      prefixIcon: prefixIcon != null
-          ? Icon(prefixIcon, color: const Color(0xFFBBA99E), size: 20)
-          : null,
+      prefixIcon: Icon(prefixIcon, color: const Color(0xFFBBA99E), size: 20),
       suffixIcon: suffixIcon,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: UmpCampusColors.darkBrownBorder),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: UmpCampusColors.accentOrange),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: Colors.redAccent),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: Colors.redAccent),
       ),
     );
@@ -483,56 +316,7 @@ class _FieldLabel extends StatelessWidget {
         color: Color(0xFFD6C7BE),
         fontSize: 11,
         fontWeight: FontWeight.w700,
-        letterSpacing: 0.9,
-      ),
-    );
-  }
-}
-
-class _LanguageSelector extends StatelessWidget {
-  const _LanguageSelector({
-    required this.selectedLang,
-    required this.onSelect,
-  });
-
-  final String selectedLang;
-  final ValueChanged<String> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    const langs = ['FR', 'ع', 'EN'];
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: UmpCampusColors.darkBrownSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: UmpCampusColors.darkBrownBorder),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: langs.map((lang) {
-          final isSelected = lang == selectedLang;
-          return GestureDetector(
-            onTap: () => onSelect(lang),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: isSelected ? Colors.white : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Text(
-                lang,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected
-                      ? UmpCampusColors.darkBrown
-                      : const Color(0xFFD6C7BE),
-                ),
-              ),
-            ),
-          );
-        }).toList(),
+        letterSpacing: 0.8,
       ),
     );
   }

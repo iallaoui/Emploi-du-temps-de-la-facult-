@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'presentation/pages/campus_dashboard_page.dart';
+import 'presentation/pages/login_page.dart';
 
 void main() {
   runApp(const FrontendApp());
@@ -16,11 +17,14 @@ class FrontendApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF3B1E0E),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF32170C)),
       ),
-      home: const CampusDashboardPage(),
+      initialRoute: '/',
+      routes: {
+        '/': (_) => const CampusDashboardPage(),
+        '/dashboard': (_) => const CampusDashboardPage(),
+        '/login': (_) => const LoginPage(),
+      },
     );
   }
 }
