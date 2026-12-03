@@ -18,12 +18,22 @@ import 'domain/repositories/timetable_repository.dart';
 // À décommenter après `flutterfire configure` :
 // import 'firebase_options.dart';
 
+const _useFirebase = bool.fromEnvironment(
+  'USE_FIREBASE',
+  defaultValue: false,
+);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Dates et calendrier en français.
   await initializeDateFormatting('fr_FR');
   Intl.defaultLocale = 'fr_FR';
+
+  if (!_useFirebase) {
+    runApp(const EmploiDuTempsApp());
+    return;
+  }
 
   try {
     await Firebase.initializeApp(

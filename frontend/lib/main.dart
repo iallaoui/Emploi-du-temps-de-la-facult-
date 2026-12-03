@@ -1,0 +1,26 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'presentation/pages/campus_dashboard_page.dart';
+
+void main() {
+  runApp(const FrontendApp());
+}
+
+class FrontendApp extends StatelessWidget {
+  const FrontendApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Emploi du temps - UMP Oujda',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF3B1E0E),
+        ),
+      ),
+      home: const CampusDashboardPage(),
+    );
+  }
+}

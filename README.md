@@ -18,6 +18,13 @@ d’Oujda de :
 - recevoir des notifications ;
 - consulter le planning hors connexion.
 
+## Lancer le frontend seul
+
+Le dossier [`frontend/`](frontend/README.md) contient une application Flutter
+Web indépendante du backend. Pour exécuter uniquement l'interface, ouvrez un
+terminal à la racine du dépôt, puis lancez `cd frontend` et `flutter run -d
+chrome`.
+
 ## Architecture des fichiers
 
 L’architecture respecte les trois couches demandées dans le sujet :
