@@ -1,9 +1,11 @@
 # Frontend autonome
 
-Ce dossier contient une application Flutter Web indépendante du backend
+Ce dossier contient une application Flutter Web indépendante de l'initialisation
 Firebase. L'application démarre directement sur le tableau de bord étudiant.
 L'écran de connexion reste disponible comme prototype, sans authentification
-réelle. Pour l'ouvrir dans le navigateur, utilisez le chemin `/#/login`.
+réelle. Le générateur réutilise l'algorithme du dépôt principal et ses données
+de démonstration. Ouvrez-le depuis la carte « Emploi du temps » ou le menu
+latéral.
 
 Depuis la racine du dépôt, lancez :
 

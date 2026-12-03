@@ -18,6 +18,27 @@ void main() {
     expect(find.text('Filière & Groupe'), findsNWidgets(2));
   });
 
+  testWidgets('ouvre le générateur et affiche les séances calculées', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FrontendApp());
+    await tester.tap(find.text('Emploi du temps').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Génération du planning'), findsOneWidget);
+    await tester.tap(find.text('Générer le planning'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Planning généré'), findsOneWidget);
+    expect(find.textContaining('séances · INFO-G1'), findsOneWidget);
+    expect(find.text('Développement mobile'), findsWidgets);
+  });
+
   testWidgets('navigation relie la connexion et le tableau de bord', (
     tester,
   ) async {

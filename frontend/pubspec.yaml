@@ -31,6 +31,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  emploi_du_temps_de_la_faculte:
+    path: ..
 
 dev_dependencies:
   flutter_test:

@@ -15,7 +15,7 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
   static const List<_ServiceItem> _services = [
     _ServiceItem(
       title: 'Emploi du temps',
-      description: 'Consulter les séances et salles de la semaine',
+      description: 'Générer et consulter un planning hebdomadaire',
       icon: Icons.calendar_month_outlined,
     ),
     _ServiceItem(
@@ -51,7 +51,12 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
           activeNav: _activeNav,
           onSelectNav: (label) {
             if (!isWide) Navigator.of(context).pop();
-            _selectItem(label, showMessage: label != 'Aperçu');
+            if (label == 'Emploi du temps') {
+              setState(() => _activeNav = label);
+              Navigator.of(context).pushNamed('/generator');
+            } else {
+              _selectItem(label, showMessage: label != 'Aperçu');
+            }
           },
           onLogout: () => Navigator.of(context).pushReplacementNamed('/login'),
         );
@@ -91,8 +96,13 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
                             constraints: const BoxConstraints(maxWidth: 1100),
                             child: _ServicesPanel(
                               services: _services,
-                              onTapService: (service) =>
-                                  _selectItem(service.title),
+                              onTapService: (service) {
+                                if (service.title == 'Emploi du temps') {
+                                  Navigator.of(context).pushNamed('/generator');
+                                } else {
+                                  _selectItem(service.title);
+                                }
+                              },
                             ),
                           ),
                         ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'presentation/pages/campus_dashboard_page.dart';
 import 'presentation/pages/login_page.dart';
+import 'presentation/pages/timetable_generator_page.dart';
 
 void main() {
   runApp(const FrontendApp());
@@ -24,6 +25,7 @@ class FrontendApp extends StatelessWidget {
         '/': (_) => const CampusDashboardPage(),
         '/dashboard': (_) => const CampusDashboardPage(),
         '/login': (_) => const LoginPage(),
+        '/generator': (_) => const TimetableGeneratorPage(),
       },
     );
   }
