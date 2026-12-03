@@ -1,8 +1,10 @@
 import 'package:emploi_du_temps_de_la_faculte/data/datasources/mock_scolarite_data_source.dart';
 import 'package:emploi_du_temps_de_la_faculte/domain/entities/weekly_timetable.dart';
 import 'package:emploi_du_temps_de_la_faculte/domain/usecases/generate_timetable.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/student_group_preferences.dart';
 import '../widgets/ump_logo.dart';
 
 class TimetableGeneratorPage extends StatefulWidget {
@@ -35,9 +37,44 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   bool _weeklyView = true;
   List<ScheduledSession>? _schedule;
   String? _errorMessage;
+  String? _preferencesError;
+  bool _loadingSelection = true;
+  final _studentPreferences = StudentGroupPreferences();
 
   List<Weekday> get _orderedSelectedDays =>
       Weekday.values.where(_selectedDays.contains).toList();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedSelection();
+  }
+
+  Future<void> _loadSavedSelection() async {
+    try {
+      final selection = await _studentPreferences.load();
+      if (!mounted) return;
+      setState(() {
+        _selectedProgram = selection.programCode;
+        _selectedGroup = selection.groupCode;
+        _loadingSelection = false;
+      });
+    } on PlatformException {
+      _showPreferencesLoadError();
+    } on MissingPluginException {
+      _showPreferencesLoadError();
+    }
+  }
+
+  void _showPreferencesLoadError() {
+    if (!mounted) return;
+    setState(() {
+      _loadingSelection = false;
+      _preferencesError =
+          'Impossible de charger le groupe enregistré. Vous pouvez '
+          'continuer avec les choix par défaut.';
+    });
+  }
 
   List<ScheduledSession> get _visibleSessions {
     final selectedGroupSchedule = (_schedule ?? []).where((scheduled) {
@@ -218,7 +255,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
                       child: Text(program.name),
                     ),
                 ],
-                onChanged: _setProgram,
+                onChanged: _loadingSelection ? null : _setProgram,
               );
               final groupField = DropdownButtonFormField<String>(
                 key: ValueKey(_selectedProgram),
@@ -232,7 +269,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
                   for (final group in selectedProgram.groups)
                     DropdownMenuItem(value: group, child: Text(group)),
                 ],
-                onChanged: _setGroup,
+                onChanged: _loadingSelection ? null : _setGroup,
               );
 
               if (compact) {
@@ -275,16 +312,29 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
             ],
           ),
           const SizedBox(height: 18),
+          if (_preferencesError != null) ...[
+            Text(
+              _preferencesError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            const SizedBox(height: 12),
+          ],
           SizedBox(
             height: 48,
             child: FilledButton.icon(
-              onPressed: _generateSchedule,
+              onPressed: _loadingSelection ? null : _generateSchedule,
               style: FilledButton.styleFrom(
                 backgroundColor: UmpCampusColors.darkBrown,
                 foregroundColor: Colors.white,
               ),
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('Générer le planning'),
+              icon: Icon(
+                _loadingSelection ? Icons.hourglass_top : Icons.auto_awesome,
+              ),
+              label: Text(
+                _loadingSelection
+                    ? 'Chargement du groupe...'
+                    : 'Générer le planning',
+              ),
             ),
           ),
         ],

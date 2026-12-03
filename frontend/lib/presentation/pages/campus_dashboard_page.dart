@@ -25,7 +25,7 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
     ),
     _ServiceItem(
       title: 'Filière & Groupe',
-      description: 'Configurer votre semestre et groupe de TD/TP',
+      description: 'Choisir votre filière et groupe pour le planning',
       icon: Icons.tune,
     ),
   ];
@@ -46,6 +46,7 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
     final route = switch (label) {
       'Emploi du temps' => '/generator',
       'Annonces' => '/announcements',
+      'Filière & Groupe' => '/student-settings',
       _ => null,
     };
 

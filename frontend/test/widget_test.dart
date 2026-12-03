@@ -1,8 +1,11 @@
 import 'package:emploi_du_temps_frontend/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('ouvre directement le tableau de bord', (tester) async {
     tester.view.physicalSize = const Size(1366, 768);
     tester.view.devicePixelRatio = 1;
@@ -65,6 +68,46 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Rappel du contrôle continu'), findsNothing);
+  });
+
+  testWidgets('enregistre le groupe et le précharge dans le générateur', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1366, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FrontendApp());
+    await tester.tap(find.text('Filière & Groupe').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mon groupe'), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mathématiques et applications').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SMA-G2').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer mon groupe'));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('student_group_code'), 'SMA-G2');
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Emploi du temps').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Générer le planning'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('séances · SMA-G2'), findsOneWidget);
   });
 
   testWidgets('navigation relie la connexion et le tableau de bord', (

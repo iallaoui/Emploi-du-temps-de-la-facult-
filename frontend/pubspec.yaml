@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  shared_preferences: ^2.5.6
   emploi_du_temps_de_la_faculte:
     path: ..
 
