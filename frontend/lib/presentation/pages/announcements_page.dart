@@ -1,6 +1,8 @@
 import 'package:emploi_du_temps_de_la_faculte/domain/entities/announcement.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/student_group_preferences.dart';
 import '../widgets/ump_logo.dart';
 
 enum _AnnouncementType { roomChange, information }
@@ -91,6 +93,38 @@ class AnnouncementsPage extends StatefulWidget {
 class _AnnouncementsPageState extends State<AnnouncementsPage> {
   _AnnouncementFilter _filter = _AnnouncementFilter.all;
   String _query = '';
+  String? _studentGroup;
+  String? _preferencesError;
+  bool _onlyStudentGroup = true;
+  final _studentPreferences = StudentGroupPreferences();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStudentGroup();
+  }
+
+  Future<void> _loadStudentGroup() async {
+    try {
+      final selection = await _studentPreferences.load();
+      if (!mounted) return;
+      setState(() => _studentGroup = selection.groupCode);
+    } on PlatformException {
+      _showPreferencesError();
+    } on MissingPluginException {
+      _showPreferencesError();
+    }
+  }
+
+  void _showPreferencesError() {
+    if (!mounted) return;
+    setState(() {
+      _preferencesError =
+          'Impossible de charger votre groupe. Toutes les annonces restent '
+          'affichées.';
+      _onlyStudentGroup = false;
+    });
+  }
 
   List<_AnnouncementFixture> get _filteredAnnouncements {
     final query = _query.trim().toLowerCase();
@@ -108,13 +142,19 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
         _AnnouncementFilter.information =>
           fixture.type == _AnnouncementType.information,
       };
+      final matchesAudience =
+          !_onlyStudentGroup ||
+          _studentGroup == null ||
+          announcement.groupesCibles.contains(_studentGroup);
       final searchableText = [
         announcement.titre,
         announcement.message,
         ...announcement.groupesCibles,
       ].join(' ').toLowerCase();
 
-      return matchesFilter && (query.isEmpty || searchableText.contains(query));
+      return matchesFilter &&
+          matchesAudience &&
+          (query.isEmpty || searchableText.contains(query));
     }).toList();
   }
 
@@ -229,12 +269,36 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
         children: [
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
+              FilterChip(
+                label: Text(
+                  _studentGroup == null
+                      ? 'Mon groupe'
+                      : 'Mon groupe · $_studentGroup',
+                ),
+                selected: _onlyStudentGroup,
+                onSelected: (selected) =>
+                    setState(() => _onlyStudentGroup = selected),
+              ),
+              FilterChip(
+                label: const Text('Toutes les annonces'),
+                selected: !_onlyStudentGroup,
+                onSelected: (selected) =>
+                    setState(() => _onlyStudentGroup = !selected),
+              ),
               _buildFilterChip('Tout', _AnnouncementFilter.all),
               _buildFilterChip('Salles', _AnnouncementFilter.roomChanges),
               _buildFilterChip('Informations', _AnnouncementFilter.information),
             ],
           ),
+          if (_preferencesError != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _preferencesError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             decoration: InputDecoration(

@@ -6,8 +6,9 @@ L'écran de connexion reste disponible comme prototype, sans authentification
 réelle. Le générateur réutilise l'algorithme du dépôt principal et ses données
 de démonstration. La page Annonces affiche également des exemples de démonstration.
 La page « Filière & Groupe » mémorise le groupe choisi dans le navigateur et le
-précharge dans le générateur. Ouvrez ces pages depuis les cartes du tableau de
-bord ou le menu latéral.
+précharge dans le générateur et les annonces. Les annonces peuvent être filtrées
+sur ce groupe ou affichées toutes. Ouvrez ces pages depuis les cartes du tableau
+de bord ou le menu latéral.
 
 Depuis la racine du dépôt, lancez :
 

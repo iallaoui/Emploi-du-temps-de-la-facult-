@@ -70,6 +70,30 @@ void main() {
     expect(find.text('Rappel du contrôle continu'), findsNothing);
   });
 
+  testWidgets('filtre les annonces selon le groupe enregistré', (tester) async {
+    SharedPreferences.setMockInitialValues({'student_group_code': 'SMA-G2'});
+    tester.view.physicalSize = const Size(1366, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FrontendApp());
+    await tester.tap(find.text('Annonces').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mon groupe · SMA-G2'), findsOneWidget);
+    expect(
+      find.text('Fermeture exceptionnelle de la bibliothèque'),
+      findsOneWidget,
+    );
+    expect(find.text('Rappel du contrôle continu'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Toutes les annonces'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rappel du contrôle continu'), findsOneWidget);
+  });
+
   testWidgets('enregistre le groupe et le précharge dans le générateur', (
     tester,
   ) async {
