@@ -15,7 +15,7 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
   static const List<_ServiceItem> _services = [
     _ServiceItem(
       title: 'Emploi du temps',
-      description: 'Générer et consulter un planning hebdomadaire',
+      description: 'Consulter les séances et salles de la semaine',
       icon: Icons.calendar_month_outlined,
     ),
     _ServiceItem(
@@ -44,7 +44,7 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
 
   void _openSection(String label, {bool showMessage = true}) {
     final route = switch (label) {
-      'Emploi du temps' => '/generator',
+      'Emploi du temps' => '/my-timetable',
       'Annonces' => '/announcements',
       'Filière & Groupe' => '/student-settings',
       _ => null,

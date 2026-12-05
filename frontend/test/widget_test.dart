@@ -21,7 +21,7 @@ void main() {
     expect(find.text('Filière & Groupe'), findsNWidgets(2));
   });
 
-  testWidgets('ouvre le générateur et affiche les séances calculées', (
+  testWidgets('consulte le planning et ouvre le générateur séparément', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1366, 1000);
@@ -31,6 +31,13 @@ void main() {
 
     await tester.pumpWidget(const FrontendApp());
     await tester.tap(find.text('Emploi du temps').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mon planning'), findsOneWidget);
+    expect(find.textContaining('séances · INFO-G1'), findsOneWidget);
+    expect(find.text('Développement mobile'), findsWidgets);
+
+    await tester.tap(find.text('Générer un planning'));
     await tester.pumpAndSettle();
 
     expect(find.text('Génération du planning'), findsOneWidget);
@@ -47,6 +54,21 @@ void main() {
     expect(find.textContaining('TP ·'), findsWidgets);
     expect(find.textContaining('Cours ·'), findsNothing);
     expect(find.textContaining('TD ·'), findsNothing);
+  });
+
+  testWidgets('charge le planning du groupe enregistré', (tester) async {
+    SharedPreferences.setMockInitialValues({'student_group_code': 'SMA-G2'});
+    tester.view.physicalSize = const Size(1366, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FrontendApp());
+    await tester.tap(find.text('Emploi du temps').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filière SMA · Groupe SMA-G2'), findsOneWidget);
+    expect(find.textContaining('séances · SMA-G2'), findsOneWidget);
   });
 
   testWidgets('ouvre les annonces et filtre les changements de salle', (
@@ -134,6 +156,9 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Emploi du temps').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('séances · SMA-G2'), findsOneWidget);
+    await tester.tap(find.text('Générer un planning'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Générer le planning'));
     await tester.pumpAndSettle();

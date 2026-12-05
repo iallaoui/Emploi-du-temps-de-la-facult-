@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'presentation/pages/announcements_page.dart';
 import 'presentation/pages/campus_dashboard_page.dart';
 import 'presentation/pages/login_page.dart';
+import 'presentation/pages/my_timetable_page.dart';
 import 'presentation/pages/student_group_settings_page.dart';
 import 'presentation/pages/timetable_generator_page.dart';
 
@@ -28,6 +29,7 @@ class FrontendApp extends StatelessWidget {
         '/dashboard': (_) => const CampusDashboardPage(),
         '/login': (_) => const LoginPage(),
         '/generator': (_) => const TimetableGeneratorPage(),
+        '/my-timetable': (_) => const MyTimetablePage(),
         '/announcements': (_) => const AnnouncementsPage(),
         '/student-settings': (_) => const StudentGroupSettingsPage(),
       },
