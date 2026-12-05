@@ -40,6 +40,13 @@ void main() {
     expect(find.text('Planning généré'), findsOneWidget);
     expect(find.textContaining('séances · INFO-G1'), findsOneWidget);
     expect(find.text('Développement mobile'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(FilterChip, 'TP'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('TP ·'), findsWidgets);
+    expect(find.textContaining('Cours ·'), findsNothing);
+    expect(find.textContaining('TD ·'), findsNothing);
   });
 
   testWidgets('ouvre les annonces et filtre les changements de salle', (

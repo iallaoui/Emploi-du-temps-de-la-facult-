@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/student_group_preferences.dart';
 import '../widgets/ump_logo.dart';
 
+enum _SessionFilter { all, lecture, tutorial, practical }
+
 class TimetableGeneratorPage extends StatefulWidget {
   const TimetableGeneratorPage({super.key});
 
@@ -35,6 +37,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   String _selectedGroup = MockScolariteDataSource.programs.first.groups.first;
   Weekday _selectedDay = Weekday.monday;
   bool _weeklyView = true;
+  _SessionFilter _sessionFilter = _SessionFilter.all;
   List<ScheduledSession>? _schedule;
   String? _errorMessage;
   String? _preferencesError;
@@ -84,9 +87,22 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
     });
 
     return selectedGroupSchedule
-        .where((scheduled) => _weeklyView || scheduled.day == _selectedDay)
+        .where(
+          (scheduled) =>
+              (_weeklyView || scheduled.day == _selectedDay) &&
+              _matchesSessionFilter(scheduled),
+        )
         .toList();
   }
+
+  bool _matchesSessionFilter(
+    ScheduledSession scheduled,
+  ) => switch (_sessionFilter) {
+    _SessionFilter.all => true,
+    _SessionFilter.lecture => scheduled.session.kind == SessionKind.lecture,
+    _SessionFilter.tutorial => scheduled.session.kind == SessionKind.tutorial,
+    _SessionFilter.practical => scheduled.session.kind == SessionKind.practical,
+  };
 
   void _generateSchedule() {
     if (_selectedDays.isEmpty) {
@@ -432,6 +448,25 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               },
             ),
           ],
+          const SizedBox(height: 16),
+          const Text(
+            'Type de séance',
+            style: TextStyle(
+              color: UmpCampusColors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              _buildSessionFilterChip('Tout', _SessionFilter.all),
+              _buildSessionFilterChip('Cours', _SessionFilter.lecture),
+              _buildSessionFilterChip('TD', _SessionFilter.tutorial),
+              _buildSessionFilterChip('TP', _SessionFilter.practical),
+            ],
+          ),
           const SizedBox(height: 18),
           if (sessions.isEmpty)
             const Text(
@@ -459,6 +494,14 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               ],
         ],
       ),
+    );
+  }
+
+  Widget _buildSessionFilterChip(String label, _SessionFilter filter) {
+    return FilterChip(
+      label: Text(label),
+      selected: _sessionFilter == filter,
+      onSelected: (_) => setState(() => _sessionFilter = filter),
     );
   }
 }
