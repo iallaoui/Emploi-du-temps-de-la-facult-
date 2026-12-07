@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:emploi_du_temps_de_la_faculte/app/app.dart';
+import 'package:emploi_du_temps_de_la_faculte/main.dart' as app;
 
 void main() {
-  testWidgets('Displays the application home page', (tester) async {
-    await tester.pumpWidget(const EmploiDuTempsApp());
+  testWidgets('Displays the shared student dashboard', (tester) async {
+    app.main();
+    await tester.pumpAndSettle();
 
-    expect(find.text('Emploi du temps'), findsOneWidget);
-    expect(find.text('Bienvenue'), findsOneWidget);
-    expect(find.text('Initialisation du projet terminée.'), findsOneWidget);
+    expect(find.text('Mes services'), findsOneWidget);
+    expect(find.text('Emploi du temps'), findsWidgets);
   });
 }

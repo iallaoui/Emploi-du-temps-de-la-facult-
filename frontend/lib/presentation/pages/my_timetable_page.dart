@@ -1,7 +1,7 @@
-import 'package:emploi_du_temps_de_la_faculte/data/datasources/mock_scolarite_data_source.dart';
-import 'package:emploi_du_temps_de_la_faculte/domain/entities/weekly_timetable.dart';
+import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
+import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../data/student_group_preferences.dart';
 import '../../data/timetable_schedule_service.dart';

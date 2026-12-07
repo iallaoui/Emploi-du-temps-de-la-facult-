@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import 'presentation/pages/announcements_page.dart';
 import 'presentation/pages/campus_dashboard_page.dart';

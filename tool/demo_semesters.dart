@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../lib/domain/entities/weekly_timetable.dart';
-import '../lib/domain/usecases/generate_timetable.dart';
+import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
+import 'package:emploi_du_temps_frontend/domain/usecases/generate_timetable.dart';
 
 const _modulesPerProfessor = 2;
 const _days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
@@ -157,5 +157,5 @@ void main(List<String> args) {
   }
 
   File(args[1]).writeAsStringSync('${document.toString().trimRight()}\n');
-  print('${sessionCounts.join(' · ')}. Planning exporté dans ${args[1]}.');
+  stdout.writeln('${sessionCounts.join(' · ')}. Planning exporté dans ${args[1]}.');
 }

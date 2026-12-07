@@ -1,6 +1,6 @@
-import 'package:emploi_du_temps_de_la_faculte/domain/entities/announcement.dart';
+import 'package:emploi_du_temps_frontend/domain/entities/announcement.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../data/student_group_preferences.dart';
 import '../widgets/ump_logo.dart';

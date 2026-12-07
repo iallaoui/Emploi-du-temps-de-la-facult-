@@ -1,4 +1,4 @@
-import 'package:emploi_du_temps_de_la_faculte/data/datasources/mock_scolarite_data_source.dart';
+import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 typedef StudentGroupSelection = ({String programCode, String groupCode});

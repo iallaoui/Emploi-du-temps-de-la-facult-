@@ -1,9 +1,10 @@
 # Frontend autonome
 
-Ce dossier contient une application Flutter Web indépendante de l'initialisation
-Firebase. L'application démarre directement sur le tableau de bord étudiant.
+Ce dossier contient l'application Flutter partagée par le Web et Android, avec
+les écrans, le domaine et les sources de données. L'application démarre par
+défaut sur le tableau de bord étudiant, avec les données de démonstration.
 L'écran de connexion reste disponible comme prototype, sans authentification
-réelle. Le générateur réutilise l'algorithme du dépôt principal et ses données
+réelle. Le générateur utilise l'algorithme intégré et ses données
 de démonstration. La page Annonces affiche également des exemples de démonstration.
 La page « Filière & Groupe » mémorise le groupe choisi dans le navigateur et le
 précharge dans le planning, le générateur et les annonces. « Mon planning »

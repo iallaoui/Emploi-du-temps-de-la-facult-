@@ -9,7 +9,7 @@ Ce document présente l'organisation du code du projet en **trois couches** : `p
 - **Séparer les responsabilités** : l'écran ne connaît pas la base de données, et la base de données ne connaît pas l'écran.
 - **Travailler à plusieurs sans se gêner** : chaque membre du groupe peut prendre une couche ou une fonctionnalité.
 - **Tester plus facilement** : les règles métier (domain) se testent sans interface ni base de données.
-- **Changer de technologie sans tout réécrire** : on peut remplacer la source de données (API, Firebase, SQLite) sans toucher aux écrans.
+- **Changer de technologie sans tout réécrire** : on peut remplacer la source de données sans toucher aux écrans.
 
 ---
 

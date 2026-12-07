@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.14.0
+  sdk: ^3.11.0
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -30,14 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  firebase_core: ^5.2.0
-  cloud_firestore: ^7.2.0
-  firebase_auth: ^7.1.0
-  provider: ^6.1.5+1
-  go_router: ^18.1.4
-  table_calendar: ^3.3.0
-  intl: ^0.20.3
-  shared_preferences: ^2.5.6
+  emploi_du_temps_frontend:
+    path: frontend
 
 
 dev_dependencies:

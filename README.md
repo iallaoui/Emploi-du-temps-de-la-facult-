@@ -1,11 +1,7 @@
 # FSO Emploi du temps
 
-Structure de départ pour l’application mobile **Emploi du temps de la
-faculté**, sujet n°20 du mini-projet Développement Mobile 2026–2027.
-
-> Ce dépôt contient seulement l’architecture, les fichiers vides avec `TODO`
-> et l’organisation du travail. L’application Flutter n’est pas encore
-> initialisée ni développée.
+Application mobile et web **Emploi du temps de la faculté**, sujet n°20 du
+mini-projet Développement Mobile 2026–2027.
 
 ## Objectif
 
@@ -20,10 +16,11 @@ d’Oujda de :
 
 ## Lancer le frontend seul
 
-Le dossier [`frontend/`](frontend/README.md) contient une application Flutter
-Web indépendante du backend. Pour exécuter uniquement l'interface, ouvrez un
-terminal à la racine du dépôt, puis lancez `cd frontend` et `flutter run -d
-chrome`.
+Le dossier [`frontend/`](frontend/README.md) contient l’application Flutter,
+avec un mode démonstration activé par défaut. Pour lancer la version Web,
+exécutez `flutter run -d chrome` depuis `frontend/`. Pour Android, lancez
+`flutter run` ou `flutter build apk` depuis la racine, dont le point d’entrée
+charge la même interface.
 
 ## Architecture des fichiers
 
@@ -35,41 +32,18 @@ L’architecture respecte les trois couches demandées dans le sujet :
 ├── assets/
 │   └── images/
 ├── docs/
-├── lib/
-│   ├── main.dart
-│   ├── app/
-│   │   └── app.dart
-│   ├── core/
-│   │   ├── constants/
-│   │   │   └── app_constants.dart
-│   │   ├── theme/
-│   │   │   └── app_theme.dart
-│   │   └── utils/
-│   ├── data/
-│   │   ├── datasources/
-│   │   │   └── timetable_local_data_source.dart
-│   │   ├── models/
-│   │   │   └── course_session_model.dart
-│   │   └── repositories/
-│   │       └── timetable_repository_impl.dart
-│   ├── domain/
-│   │   ├── entities/
-│   │   │   └── course_session.dart
-│   │   ├── repositories/
-│   │   │   └── timetable_repository.dart
-│   │   └── usecases/
-│   │       └── get_timetable.dart
-│   └── presentation/
-│       ├── controllers/
-│       │   └── timetable_controller.dart
-│       ├── pages/
-│       │   ├── announcements_page.dart
-│       │   ├── home_page.dart
-│       │   ├── settings_page.dart
-│       │   └── timetable_page.dart
-│       └── widgets/
-│           ├── course_card.dart
-│           └── day_selector.dart
+├── android/
+├── lib/main.dart
+├── frontend/
+│   ├── lib/
+│   │   ├── main.dart
+│   │   ├── data/
+│   │   ├── domain/
+│   │   └── presentation/
+│   └── test/
+├── supabase/
+│   ├── migrations/
+│   └── seed.sql
 └── test/
 ```
 
@@ -77,8 +51,7 @@ L’architecture respecte les trois couches demandées dans le sujet :
 
 - `presentation/` : écrans, composants et gestion de l’état de l’interface.
 - `domain/` : entités, règles métier et contrats indépendants de Flutter.
-- `data/` : modèles, SQLite/API et implémentations des repositories.
-- `core/` : thème, constantes et utilitaires partagés.
+- `data/` : sources de données et implémentations des repositories.
 
 ## Répartition du travail entre quatre personnes
 
@@ -114,35 +87,13 @@ Chaque fonctionnalité doit passer par une pull request vers `develop`. Le
 sujet demande au moins **15 commits significatifs**, répartis entre les
 membres. Aucune clé API ou mot de passe ne doit être ajouté au dépôt.
 
-## Technologies prévues
+## Backend Supabase
 
-- Flutter stable et Dart 3 ;
-- Material 3 ;
-- `table_calendar` pour le calendrier ;
-- `sqflite` pour les données locales ;
-- `flutter_local_notifications` pour les notifications ;
-- une seule solution de gestion d’état, choisie par l’équipe.
+Les migrations et données de démarrage sont dans `supabase/`. Le frontend
+Flutter utilise encore les données de démonstration et stocke le groupe choisi
+avec `shared_preferences`.
 
-Ces dépendances ne sont pas encore installées.
-
-## Prochaines étapes
-
-1. Initialiser Flutter dans cette structure.
-2. Ajouter `pubspec.yaml` et les dépendances choisies.
-3. Remplacer progressivement les commentaires `TODO` par le code.
-4. Ajouter les maquettes et captures dans `docs/` et `assets/images/`.
-5. Écrire les tests puis générer l’APK final.
-
-## État du backend Firebase
-
-La phase 1 du backend définit maintenant le schéma Firestore, les règles de
-sécurité, les index et les contrats du domaine. Les étudiants ont un accès en
-lecture aux données publiées. Les enseignants authentifiés peuvent gérer
-uniquement leurs propres séances et les groupes/modules qui leur sont
-attribués.
-
-Voir [`docs/backend_architecture.md`](docs/backend_architecture.md) pour le
-schéma complet et les phases d'intégration restantes.
+Voir [l’état du backend](docs/backend_architecture.md).
 
 ## Dates du sujet
 
