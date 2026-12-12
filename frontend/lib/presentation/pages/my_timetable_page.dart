@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/student_group_preferences.dart';
+import '../../data/academic_calendar.dart';
 import '../../data/timetable_schedule_service.dart';
 import '../widgets/scheduled_session_card.dart';
 import '../widgets/ump_logo.dart';
@@ -160,6 +161,15 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
               Text(
                 'Filière $_selectedProgram · Groupe $_selectedGroup',
                 style: const TextStyle(color: UmpCampusColors.textMuted),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                AcademicCalendar.labelFor(DateTime.now()),
+                style: const TextStyle(
+                  color: UmpCampusColors.accentTeal,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),

@@ -52,7 +52,7 @@ class ScheduledSessionCard extends StatelessWidget {
               color: kindColor.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.menu_book_outlined,
               color: kindColor,
             ),
