@@ -29,6 +29,11 @@ class ScheduledSessionCard extends StatelessWidget {
       SessionKind.tutorial => 'TD',
       SessionKind.practical => 'TP',
     };
+    final kindColor = switch (session.kind) {
+      SessionKind.lecture => const Color(0xFF2864B7),
+      SessionKind.tutorial => const Color(0xFF16805C),
+      SessionKind.practical => const Color(0xFFE08700),
+    };
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -44,12 +49,12 @@ class ScheduledSessionCard extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: UmpCampusColors.iconBadgeBg,
+              color: kindColor.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
               Icons.menu_book_outlined,
-              color: UmpCampusColors.accentOrange,
+              color: kindColor,
             ),
           ),
           const SizedBox(width: 14),

@@ -21,9 +21,16 @@ List<ScheduledSession>? generateTimetable({
   }
 
   final week = days.toSet();
-  // Try the first block of every day before filling later blocks.
+  // Interleave morning and afternoon blocks so the generated planning does
+  // not pack professors into mornings only.
+  final balancedBlocks = [
+    campusHourBlocks[0],
+    campusHourBlocks[2],
+    campusHourBlocks[1],
+    campusHourBlocks[3],
+  ];
   final slots = [
-    for (final block in campusHourBlocks)
+    for (final block in balancedBlocks)
       for (final day in week) _Slot(day, block),
   ];
   final roomsByKind = {
