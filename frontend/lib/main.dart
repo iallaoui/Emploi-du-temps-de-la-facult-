@@ -25,7 +25,8 @@ class FrontendApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF32170C)),
       ),
-      initialRoute: '/',
+      // Main Service entry point: every user starts through the identity gate.
+      initialRoute: '/login',
       routes: {
         '/': (_) => const CampusDashboardPage(),
         '/dashboard': (_) => const CampusDashboardPage(),

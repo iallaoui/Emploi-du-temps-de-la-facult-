@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/auth/demo_auth_repository.dart';
 import '../widgets/ump_logo.dart';
 
 enum LoginRole { student, professor }
@@ -17,6 +18,9 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   LoginRole _selectedRole = LoginRole.student;
+  String? _error;
+
+  static final auth = DemoAuthRepository();
 
   @override
   void dispose() {
@@ -27,6 +31,19 @@ class _LoginPageState extends State<LoginPage> {
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final profile = auth.signIn(
+      identifier: _emailController.text,
+      password: _passwordController.text,
+      role: _selectedRole == LoginRole.student
+          ? DemoRole.student
+          : DemoRole.professor,
+    );
+    if (profile == null) {
+      setState(() => _error = 'Identifiants ou rôle incorrect.');
+      return;
+    }
+    setState(() => _error = null);
 
     final destination = _selectedRole == LoginRole.student
         ? '/dashboard'
@@ -75,6 +92,7 @@ class _LoginPageState extends State<LoginPage> {
       onTogglePassword: () =>
           setState(() => _obscurePassword = !_obscurePassword),
       onSubmit: _submit,
+      error: _error,
     );
   }
 }
@@ -150,6 +168,7 @@ class _LoginPanel extends StatelessWidget {
     required this.obscurePassword,
     required this.onTogglePassword,
     required this.onSubmit,
+    required this.error,
   });
 
   final GlobalKey<FormState> formKey;
@@ -160,6 +179,7 @@ class _LoginPanel extends StatelessWidget {
   final bool obscurePassword;
   final VoidCallback onTogglePassword;
   final VoidCallback onSubmit;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -223,6 +243,10 @@ class _LoginPanel extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(error!, style: const TextStyle(color: Colors.redAccent)),
+                ],
                 const SizedBox(height: 24),
                 const _FieldLabel('EMAIL OU IDENTIFIANT'),
                 const SizedBox(height: 8),
