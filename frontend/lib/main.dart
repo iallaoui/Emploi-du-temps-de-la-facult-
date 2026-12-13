@@ -7,6 +7,7 @@ import 'presentation/pages/my_timetable_page.dart';
 import 'presentation/pages/professor_agenda_page.dart';
 import 'presentation/pages/professor_dashboard_page.dart';
 import 'presentation/pages/timetable_generator_page.dart';
+import 'presentation/pages/admin_changes_page.dart';
 import 'data/supabase_client.dart';
 import 'data/auth/demo_auth_repository.dart';
 
@@ -61,6 +62,8 @@ Route<dynamic>? _guardedRoute(RouteSettings settings) {
       const ProfessorAgendaPage(),
     '/generator' when profile?.isGenerator == true =>
       const TimetableGeneratorPage(),
+    '/admin/changes' when profile?.isGenerator == true =>
+        const AdminChangesPage(),
     '/my-timetable' when profile?.isStudent == true => const MyTimetablePage(),
     '/announcements' when profile != null => const AnnouncementsPage(),
     _ => const LoginPage(),

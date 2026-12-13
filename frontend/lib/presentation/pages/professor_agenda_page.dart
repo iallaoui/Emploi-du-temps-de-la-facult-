@@ -460,8 +460,8 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
           ),
           const SizedBox(height: 16),
           TableCalendar<ScheduledSession>(
-            firstDay: DateTime.utc(2020, 1, 1),
-            lastDay: DateTime.utc(2035, 12, 31),
+            firstDay: AcademicCalendar.schoolYearStart(DateTime.now()),
+            lastDay: AcademicCalendar.schoolYearEnd(DateTime.now()),
             focusedDay: _focusedDay,
             selectedDayPredicate: (day) => _selectedDate != null && isSameDay(_selectedDate, day),
             eventLoader: (day) => _sessionsForDate(day),
