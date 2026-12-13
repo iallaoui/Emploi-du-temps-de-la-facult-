@@ -4,8 +4,9 @@
 -- Options S6 : https://www.fsr.ac.ma/formation-licence-accordeon
 begin;
 
-insert into public.demo_professors (code, name)
-select 'demo-prof-' || number, 'Prof. ' || number
+insert into public.demo_professors (code, name, email)
+select 'demo-prof-' || number, 'Prof. ' || number,
+  'enseignant' || lpad(number::text, 2, '0') || '@faculte.demo'
 from generate_series(1, 13) as professors(number)
 on conflict do nothing;
 
@@ -117,10 +118,18 @@ insert into public.semester_modules (
   ('SMA', 6, 'PFE', 'Projet tutoré', 0, 0, 0)
 on conflict do nothing;
 
+insert into public.module_teaching_assignments (
+  program_code, semester_number, module_code, professor_code
+)
+select program_code, semester_number, module_code,
+  'demo-prof-' || (((row_number() over (order by program_code, semester_number, module_code) - 1) % 13) + 1)
+from public.semester_modules
+on conflict do nothing;
+
 insert into public.rooms (code, kind)
 select prefix || '-' || number, kind
 from (values
-  ('AMPHI', 'amphitheater', 6),
+  ('AMPHI', 'amphitheater', 3),
   ('SALLE', 'classroom', 4),
   ('TP', 'lab', 4),
   ('TD', 'tutorialRoom', 4)

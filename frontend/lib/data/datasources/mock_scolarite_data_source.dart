@@ -142,7 +142,7 @@ class MockScolariteDataSource {
   ];
 
   static final rooms = List<CampusRoom>.unmodifiable([
-    for (var number = 1; number <= 6; number++)
+    for (var number = 1; number <= 3; number++)
       (code: 'AMPHI-$number', kind: RoomKind.amphitheater),
     for (var number = 1; number <= 4; number++)
       (code: 'SALLE-$number', kind: RoomKind.classroom),

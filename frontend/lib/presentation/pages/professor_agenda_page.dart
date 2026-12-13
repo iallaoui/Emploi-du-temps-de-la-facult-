@@ -32,12 +32,6 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
   ];
 
   final List<ScheduledSession>? _schedule = generateDemoTimetable();
-  final List<String> _teacherIds =
-      MockScolariteDataSource.assignments
-          .map((assignment) => assignment.teacherId)
-          .toSet()
-          .toList()
-        ..sort();
   String _selectedTeacherId =
       MockScolariteDataSource.assignments.first.teacherId;
   Weekday _selectedDay = Weekday.monday;
@@ -47,9 +41,8 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
   void initState() {
     super.initState();
     final profile = DemoAuthRepository.instance.currentProfile;
-    if (profile?.isProfessor == true &&
-        _teacherIds.contains(profile!.accountId)) {
-      _selectedTeacherId = profile.accountId;
+    if (profile?.isProfessor == true) {
+      _selectedTeacherId = profile!.accountId;
     }
   }
 
@@ -61,6 +54,213 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
     return scheduled.session.teacherId == _selectedTeacherId &&
         (_weeklyView || scheduled.day == _selectedDay);
   }).toList();
+
+  Future<void> _requestChange(ScheduledSession scheduled) async {
+    var selectedDay = scheduled.day;
+    var selectedHours = scheduled.hours;
+    var selectedRoom = scheduled.room;
+    var scope = 'weekly';
+    String? availabilityMessage;
+
+    final changed = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final availableRooms = MockScolariteDataSource.rooms
+              .where(
+                (room) =>
+                    roomSupportsSession(room.kind, scheduled.session.kind),
+              )
+              .where(
+                (room) => _isRoomAvailable(
+                  room.code,
+                  selectedDay,
+                  selectedHours,
+                  scheduled,
+                ),
+              )
+              .toList();
+          final isAvailable = availableRooms.any(
+            (room) => room.code == selectedRoom.code,
+          );
+          if (!isAvailable && availableRooms.isNotEmpty) {
+            selectedRoom = availableRooms.first;
+          }
+          return AlertDialog(
+            title: const Text('Modifier la séance'),
+            content: SizedBox(
+              width: 430,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${scheduled.session.moduleCode} · ${_kindLabel(scheduled.session.kind)}',
+                  ),
+                  const SizedBox(height: 16),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 'weekly',
+                        label: Text('Temporaire'),
+                        icon: Icon(Icons.today_outlined),
+                      ),
+                      ButtonSegment(
+                        value: 'permanent',
+                        label: Text('Définitif'),
+                        icon: Icon(Icons.event_repeat_outlined),
+                      ),
+                    ],
+                    selected: {scope},
+                    onSelectionChanged: (value) =>
+                        setDialogState(() => scope = value.first),
+                  ),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      scope == 'weekly'
+                          ? 'يطبق غير على هاد الأسبوع.'
+                          : 'يبدل الحصة بشكل دائم.',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<Weekday>(
+                    initialValue: selectedDay,
+                    decoration: const InputDecoration(
+                      labelText: 'Nouveau jour',
+                    ),
+                    items: [
+                      for (final day in _weekdays)
+                        DropdownMenuItem(
+                          value: day,
+                          child: Text(_weekdayLabels[day]!),
+                        ),
+                    ],
+                    onChanged: (value) => setDialogState(() {
+                      if (value != null) selectedDay = value;
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<HourBlock>(
+                    initialValue: selectedHours,
+                    decoration: const InputDecoration(
+                      labelText: 'Nouvel horaire',
+                    ),
+                    items: [
+                      for (final hours in campusHourBlocks)
+                        DropdownMenuItem(
+                          value: hours,
+                          child: Text(
+                            '${hours.startHour}:00 - ${hours.endHour}:00',
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) => setDialogState(() {
+                      if (value != null) selectedHours = value;
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedRoom.code,
+                    decoration: InputDecoration(
+                      labelText:
+                          'Salle compatible (${_kindLabel(scheduled.session.kind)})',
+                    ),
+                    items: [
+                      for (final room in availableRooms)
+                        DropdownMenuItem(
+                          value: room.code,
+                          child: Text(room.code),
+                        ),
+                    ],
+                    onChanged: (value) => setDialogState(() {
+                      final room = availableRooms.where((r) => r.code == value);
+                      if (room.isNotEmpty) selectedRoom = room.first;
+                    }),
+                  ),
+                  if (availableRooms.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 12),
+                      child: Text(
+                        'ما كايناش قاعة متاحة لهاد النوع والوقت.',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  if (availabilityMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        availabilityMessage!,
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Annuler'),
+              ),
+              FilledButton(
+                onPressed: availableRooms.isEmpty
+                    ? null
+                    : () {
+                        if (!_isRoomAvailable(
+                          selectedRoom.code,
+                          selectedDay,
+                          selectedHours,
+                          scheduled,
+                        )) {
+                          setDialogState(
+                            () => availabilityMessage =
+                                'هاد القاعة عامرة فهاد النهار والساعة.',
+                          );
+                          return;
+                        }
+                        Navigator.pop(dialogContext, scope);
+                      },
+                child: const Text('Proposer le changement'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (changed != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            changed == 'weekly'
+                ? 'Demande temporaire envoyée au gestionnaire.'
+                : 'Demande définitive envoyée au gestionnaire.',
+          ),
+        ),
+      );
+    }
+  }
+
+  bool _isRoomAvailable(
+    String roomCode,
+    Weekday day,
+    HourBlock hours,
+    ScheduledSession current,
+  ) => !(_schedule ?? []).any((other) {
+    if (identical(other, current) ||
+        other.day != day ||
+        other.room.code != roomCode) {
+      return false;
+    }
+    return other.hours.startHour < hours.endHour &&
+        hours.startHour < other.hours.endHour;
+  });
+
+  String _kindLabel(SessionKind kind) => switch (kind) {
+    SessionKind.lecture => 'Cours',
+    SessionKind.tutorial => 'TD',
+    SessionKind.practical => 'TP',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -114,32 +314,18 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Choisissez un professeur pour consulter ses cours, TD et TP.',
+            'Voici uniquement vos cours, TD et TP attribués.',
             style: TextStyle(color: UmpCampusColors.textMuted, height: 1.4),
           ),
           const SizedBox(height: 18),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedTeacherId,
-            isExpanded: true,
+          TextFormField(
+            initialValue: _selectedTeacherName,
+            readOnly: true,
             decoration: const InputDecoration(
               labelText: 'Professeur',
               border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.lock_outline),
             ),
-            items: [
-              for (final teacherId in _teacherIds)
-                DropdownMenuItem(
-                  value: teacherId,
-                  child: Text(
-                    MockScolariteDataSource().profileFor(teacherId)?.name ??
-                        teacherId,
-                  ),
-                ),
-            ],
-            onChanged: (teacherId) {
-              if (teacherId != null) {
-                setState(() => _selectedTeacherId = teacherId);
-              }
-            },
           ),
           const SizedBox(height: 8),
           const Text(
@@ -249,13 +435,22 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
                 ),
                 for (final session in sessions.where(
                   (session) => session.day == day,
-                ))
+                )) ...[
                   ScheduledSessionCard(
                     scheduled: session,
                     group:
                         session.session.group ??
                         session.session.programs.join(' + '),
                   ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _requestChange(session),
+                      icon: const Icon(Icons.edit_calendar_outlined),
+                      label: const Text('Modifier la séance'),
+                    ),
+                  ),
+                ],
               ],
         ],
       ),
