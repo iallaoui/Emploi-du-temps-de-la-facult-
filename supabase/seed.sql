@@ -20,6 +20,25 @@ from (values ('INFO'), ('SMA')) as programs(program_code)
 cross join generate_series(1, 6) as semesters(number)
 on conflict do nothing;
 
+-- Student directory supplied by the simulated Main Service.
+-- Two groups per program and semester provide fixtures for every study year.
+insert into public.demo_students (
+  id, apogee, email, demo_password, program_code, semester_number, group_code
+)
+select
+  md5('demo-student-' || row_number() over (order by p.code, s.semester_number, g.number))::uuid,
+  (26000000 + row_number() over (order by p.code, s.semester_number, g.number))::text,
+  (26000000 + row_number() over (order by p.code, s.semester_number, g.number))::text || '@etudiant.faculte.demo',
+  'FA' || lpad((100000 + row_number() over (order by p.code, s.semester_number, g.number))::text, 6, '0'),
+  p.code,
+  s.semester_number,
+  p.code || '-G' || g.number
+from public.programs p
+cross join public.program_semesters s
+cross join generate_series(1, 2) as g(number)
+where s.program_code = p.code
+on conflict (id) do nothing;
+
 insert into public.semester_modules (
   program_code, semester_number, module_code, title,
   lectures_per_week, tutorials_per_week, practicals_per_week
