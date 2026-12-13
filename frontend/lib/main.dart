@@ -8,8 +8,11 @@ import 'presentation/pages/professor_agenda_page.dart';
 import 'presentation/pages/professor_dashboard_page.dart';
 import 'presentation/pages/student_group_settings_page.dart';
 import 'presentation/pages/timetable_generator_page.dart';
+import 'data/supabase_client.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeSupabase();
   runApp(const FrontendApp());
 }
 
