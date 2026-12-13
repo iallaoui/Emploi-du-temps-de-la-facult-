@@ -43,6 +43,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
   String _selectedProgram = MockScolariteDataSource.programs.first.code;
   String _selectedGroup = MockScolariteDataSource.programs.first.groups.first;
   int _selectedSemester = 1;
+  int _baseSemester = 1;
   Weekday _selectedDay = Weekday.monday;
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDate;
@@ -61,7 +62,8 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
     if (profile?.isStudent == true && profile?.group != null) {
       _selectedGroup = profile!.group!;
       _selectedProgram = profile.group!.split('-').first;
-      _selectedSemester = profile.semester ?? 1;
+      _baseSemester = profile.semester ?? 1;
+      _selectedSemester = AcademicCalendar.displaySemester(_baseSemester, _focusedDay);
     }
     _loadTimetable();
     _timetableChannel = supabase
@@ -123,7 +125,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
 
   List<ScheduledSession> get _sessions {
     if (_showNoSessionsToday) return [];
-    if (!AcademicCalendar.semesterIsActive(_selectedSemester, DateTime.now())) {
+    if (!AcademicCalendar.semesterIsActive(_selectedSemester, _focusedDay)) {
       return [];
     }
     return (_schedule ?? []).where((scheduled) {
@@ -209,7 +211,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
               ),
               const SizedBox(height: 6),
               Text(
-                AcademicCalendar.labelFor(DateTime.now()),
+                AcademicCalendar.labelFor(_focusedDay),
                 style: const TextStyle(
                   color: UmpCampusColors.accentTeal,
                   fontWeight: FontWeight.w700,
@@ -304,8 +306,8 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
           ],
           const SizedBox(height: 16),
           TableCalendar<ScheduledSession>(
-            firstDay: DateTime.utc(2020, 1, 1),
-            lastDay: DateTime.utc(2035, 12, 31),
+            firstDay: AcademicCalendar.schoolYearStart(DateTime.now()),
+            lastDay: AcademicCalendar.schoolYearEnd(DateTime.now()),
             focusedDay: _focusedDay,
             selectedDayPredicate: (day) =>
                 _selectedDate != null && isSameDay(_selectedDate, day),
@@ -317,6 +319,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
               setState(() {
                 _selectedDate = selectedDay;
                 _focusedDay = focusedDay;
+                _selectedSemester = AcademicCalendar.displaySemester(_baseSemester, selectedDay);
                 _weeklyView = false;
                 _showNoSessionsToday = weekday > DateTime.friday;
                 if (!_showNoSessionsToday) {
@@ -324,7 +327,13 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
                 }
               });
             },
-            onPageChanged: (focusedDay) => _focusedDay = focusedDay,
+            onPageChanged: (focusedDay) {
+              setState(() {
+                _focusedDay = focusedDay;
+                _selectedDate = null;
+                _selectedSemester = AcademicCalendar.displaySemester(_baseSemester, focusedDay);
+              });
+            },
             calendarStyle: CalendarStyle(
               selectedDecoration: const BoxDecoration(
                 color: UmpCampusColors.darkBrown,
@@ -397,6 +406,9 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
   void _showToday() {
     final today = DateTime.now().weekday;
     setState(() {
+      _focusedDay = DateTime.now();
+      _selectedDate = DateTime.now();
+      _selectedSemester = AcademicCalendar.displaySemester(_baseSemester, _focusedDay);
       _weeklyView = false;
       _showNoSessionsToday = today > DateTime.friday;
       if (!_showNoSessionsToday) {

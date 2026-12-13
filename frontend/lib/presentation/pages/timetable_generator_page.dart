@@ -2,6 +2,7 @@ import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
+import '../../data/academic_calendar.dart';
 
 import '../../data/auth/demo_auth_repository.dart';
 import '../../data/timetable_schedule_service.dart';
@@ -106,6 +107,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
       final session = scheduled.session;
       return (_filterProgram == 'ALL' ||
               session.programs.contains(_filterProgram)) &&
+          AcademicCalendar.semesterIsActive(session.semester, _focusedDay) &&
           (_filterSemester == null || session.semester == _filterSemester);
     });
 
@@ -251,8 +253,15 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
       appBar: AppBar(
         backgroundColor: UmpCampusColors.darkBrown,
         foregroundColor: Colors.white,
+        automaticallyImplyLeading: false,
         title: const Text('Génération du planning'),
         actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).pushNamed('/admin/changes'),
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('Demandes'),
+          ),
           TextButton.icon(
             onPressed: () async {
               await DemoAuthRepository.instance.signOut();
@@ -627,8 +636,8 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
           ),
           const SizedBox(height: 16),
           TableCalendar<ScheduledSession>(
-            firstDay: DateTime.utc(2020, 1, 1),
-            lastDay: DateTime.utc(2035, 12, 31),
+            firstDay: AcademicCalendar.schoolYearStart(DateTime.now()),
+            lastDay: AcademicCalendar.schoolYearEnd(DateTime.now()),
             focusedDay: _focusedDay,
             selectedDayPredicate: (day) => _selectedDate != null && isSameDay(_selectedDate, day),
             eventLoader: (day) => _visibleSessionsForDate(day),
@@ -636,11 +645,18 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               setState(() {
                 _selectedDate = day;
                 _focusedDay = focused;
+                _filterSemester = _defaultSemesterFor(day);
                 _weeklyView = false;
                 if (day.weekday <= DateTime.friday) _selectedDay = Weekday.values[day.weekday - 1];
               });
             },
-            onPageChanged: (day) => _focusedDay = day,
+            onPageChanged: (day) {
+              setState(() {
+                _focusedDay = day;
+                _selectedDate = null;
+                _filterSemester = _defaultSemesterFor(day);
+              });
+            },
             calendarFormat: CalendarFormat.month,
             startingDayOfWeek: StartingDayOfWeek.monday,
             headerStyle: const HeaderStyle(formatButtonVisible: false, titleCentered: true),
@@ -724,6 +740,12 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
     final weekday = Weekday.values[day.weekday - 1];
     return _visibleSessions.where((session) => session.day == weekday).toList();
   }
+
+  int? _defaultSemesterFor(DateTime date) => switch (AcademicCalendar.periodFor(date)) {
+    AcademicPeriod.autumn => 1,
+    AcademicPeriod.spring => 2,
+    AcademicPeriod.exams || AcademicPeriod.summerExams => null,
+  };
 
   Widget _buildSessionFilterChip(String label, _SessionFilter filter) {
     return FilterChip(
