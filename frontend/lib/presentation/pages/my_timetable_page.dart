@@ -7,6 +7,7 @@ import '../../data/student_group_preferences.dart';
 import '../../data/auth/demo_auth_repository.dart';
 import '../../data/academic_calendar.dart';
 import '../../data/timetable_schedule_service.dart';
+import '../../data/supabase_timetable_repository.dart';
 import '../widgets/scheduled_session_card.dart';
 import '../widgets/ump_logo.dart';
 
@@ -35,8 +36,10 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
   ];
 
   final _studentPreferences = StudentGroupPreferences();
+  final _timetableRepository = SupabaseTimetableRepository();
   String _selectedProgram = MockScolariteDataSource.programs.first.code;
   String _selectedGroup = MockScolariteDataSource.programs.first.groups.first;
+  int _selectedSemester = 1;
   Weekday _selectedDay = Weekday.monday;
   bool _weeklyView = true;
   bool _showNoSessionsToday = false;
@@ -52,6 +55,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
     if (profile?.isStudent == true && profile?.group != null) {
       _selectedGroup = profile!.group!;
       _selectedProgram = profile.group!.split('-').first;
+      _selectedSemester = profile.semester ?? 1;
     }
     _loadTimetable();
   }
@@ -77,7 +81,12 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
           'Le groupe par défaut est affiché.';
     }
 
-    final schedule = generateDemoTimetable();
+    List<ScheduledSession>? schedule;
+    try {
+      schedule = await _timetableRepository.sessions();
+    } catch (error) {
+      _errorMessage = 'Impossible de charger le planning depuis Supabase.';
+    }
     if (!mounted) return;
     setState(() {
       _selectedProgram = programCode;
@@ -97,6 +106,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
       final session = scheduled.session;
       final matchesGroup =
           session.programs.contains(_selectedProgram) &&
+          session.semester == _selectedSemester &&
           (session.group == null || session.group == _selectedGroup);
       return matchesGroup && (_weeklyView || scheduled.day == _selectedDay);
     }).toList();

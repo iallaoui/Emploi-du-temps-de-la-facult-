@@ -71,6 +71,7 @@ class MockScolariteDataSource {
   static const List<TeachingAssignment> assignments = [
     (
       program: 'INFO',
+      semester: 6,
       moduleCode: 'MOB',
       teacherId: 'demo-prof-1',
       sessions: [
@@ -81,60 +82,70 @@ class MockScolariteDataSource {
     ),
     (
       program: 'INFO',
+      semester: 5,
       moduleCode: 'BDD',
       teacherId: 'demo-prof-1',
       sessions: _courseAndTutorial,
     ),
     (
       program: 'INFO',
+      semester: 5,
       moduleCode: 'RES',
       teacherId: 'demo-prof-2',
       sessions: _courseAndLab,
     ),
     (
       program: 'INFO',
+      semester: 3,
       moduleCode: 'ALG',
       teacherId: 'demo-prof-3',
       sessions: _courseAndTutorial,
     ),
     (
       program: 'INFO',
+      semester: 4,
       moduleCode: 'SYS',
       teacherId: 'demo-prof-4',
       sessions: _courseAndLab,
     ),
     (
       program: 'INFO',
+      semester: 1,
       moduleCode: 'STA',
       teacherId: 'demo-prof-5',
       sessions: _course,
     ),
     (
       program: 'SMA',
+      semester: 1,
       moduleCode: 'STA',
       teacherId: 'demo-prof-5',
       sessions: _course,
     ),
     (
       program: 'SMA',
+      semester: 1,
       moduleCode: 'ANA',
       teacherId: 'demo-prof-6',
       sessions: _courseAndTutorial,
     ),
     (
       program: 'SMA',
+      semester: 2,
       moduleCode: 'ALB',
       teacherId: 'demo-prof-7',
       sessions: _course,
     ),
     (
       program: 'SMA',
+      semester: 3,
       moduleCode: 'PRO',
       teacherId: 'demo-prof-8',
       sessions: _course,
     ),
     (
       program: 'SMA',
+      semester: 4,
       moduleCode: 'NUM',
       teacherId: 'demo-prof-9',
       sessions: _courseAndLab,

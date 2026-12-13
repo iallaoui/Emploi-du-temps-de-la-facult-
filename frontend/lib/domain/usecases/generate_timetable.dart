@@ -40,7 +40,7 @@ List<ScheduledSession>? generateTimetable({
           .toList(),
   };
 
-  final sharedLectures = <(String, String, int), Set<String>>{};
+  final sharedLectures = <(String, int, String, int), Set<String>>{};
   final requests = <SessionRequest>[];
   for (final assignment in assignments) {
     final groups = groupsByProgram[assignment.program];
@@ -52,6 +52,7 @@ List<ScheduledSession>? generateTimetable({
       if (kind == SessionKind.lecture) {
         final key = (
           assignment.moduleCode,
+          assignment.semester,
           assignment.teacherId,
           lectureNumber++,
         );
@@ -60,6 +61,7 @@ List<ScheduledSession>? generateTimetable({
         for (final group in groups.toSet()) {
           requests.add((
             programs: List.unmodifiable([assignment.program]),
+            semester: assignment.semester,
             group: group,
             moduleCode: assignment.moduleCode,
             teacherId: assignModuleTeacherToGroupSessions
@@ -71,10 +73,11 @@ List<ScheduledSession>? generateTimetable({
       }
     }
   }
-  for (final MapEntry(key: (module, teacher, _), value: programs)
+  for (final MapEntry(key: (module, semester, teacher, _), value: programs)
       in sharedLectures.entries) {
     requests.add((
       programs: List.unmodifiable(programs),
+      semester: semester,
       group: null,
       moduleCode: module,
       teacherId: teacher,
@@ -82,18 +85,18 @@ List<ScheduledSession>? generateTimetable({
     ));
   }
 
-  Iterable<(String, String)> audienceFor(SessionRequest request) sync* {
+  Iterable<(String, int, String)> audienceFor(SessionRequest request) sync* {
     for (final program in request.programs) {
       for (final group
           in request.group == null
               ? groupsByProgram[program]!.toSet()
               : [request.group!]) {
-        yield (program, group);
+        yield (program, request.semester, group);
       }
     }
   }
 
-  final groupLoad = <(String, String), int>{};
+  final groupLoad = <(String, int, String), int>{};
   final teacherLoad = <String, int>{};
   final kindLoad = <SessionKind, int>{};
   for (final request in requests) {
@@ -176,7 +179,7 @@ class _Slot {
 
   final Weekday day;
   final HourBlock hours;
-  final groups = <(String, String)>{};
+  final groups = <(String, int, String)>{};
   final teachers = <String>{};
   final rooms = <String>{};
 }

@@ -8,6 +8,7 @@ typedef CampusRoom = ({String code, RoomKind kind});
 typedef HourBlock = ({int startHour, int endHour});
 typedef TeachingAssignment = ({
   String program,
+  int semester,
   String moduleCode,
   String teacherId,
   List<SessionKind> sessions,
@@ -15,6 +16,7 @@ typedef TeachingAssignment = ({
 
 typedef SessionRequest = ({
   List<String> programs,
+  int semester,
   String? group,
   String moduleCode,
   String? teacherId,
