@@ -8,11 +8,11 @@ réelle. Le générateur utilise l'algorithme intégré et ses données
 de démonstration. La page Annonces affiche également des exemples de démonstration.
 La page « Filière & Groupe » mémorise le groupe choisi dans le navigateur et le
 précharge dans le planning, le générateur et les annonces. « Mon planning »
-permet de consulter les séances par semaine ou par journée; l’écran de génération
-reste séparé et accessible depuis cette page. Le générateur peut filtrer par
-type de séance. Les annonces peuvent être filtrées sur le groupe choisi ou
-affichées toutes. Ouvrez ces pages depuis les cartes du tableau de bord ou le
-menu latéral.
+permet de consulter les séances par semaine ou par journée, avec un raccourci
+« Aujourd’hui »; l’écran de génération reste séparé et accessible depuis cette
+page. Le générateur peut filtrer par type de séance. Les annonces peuvent être
+filtrées sur le groupe choisi ou affichées toutes. Ouvrez ces pages depuis les
+cartes du tableau de bord ou le menu latéral.
 
 Depuis la racine du dépôt, lancez :
 

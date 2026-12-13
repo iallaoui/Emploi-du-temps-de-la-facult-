@@ -71,6 +71,36 @@ void main() {
     expect(find.textContaining('séances · SMA-G2'), findsOneWidget);
   });
 
+  testWidgets('le bouton Aujourd’hui affiche le jour courant', (tester) async {
+    tester.view.physicalSize = const Size(1366, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FrontendApp());
+    await tester.tap(find.text('Emploi du temps').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aujourd’hui'));
+    await tester.pumpAndSettle();
+
+    final today = DateTime.now();
+    expect(
+      tester
+          .widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>))
+          .selected,
+      {false},
+    );
+    if (today.weekday <= DateTime.friday) {
+      final weekdayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+      expect(
+        find.text(weekdayNames[today.weekday - DateTime.monday]),
+        findsOneWidget,
+      );
+    } else {
+      expect(find.text('Aucune séance prévue aujourd’hui.'), findsOneWidget);
+    }
+  });
+
   testWidgets('ouvre les annonces et filtre les changements de salle', (
     tester,
   ) async {

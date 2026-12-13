@@ -38,6 +38,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
   String _selectedGroup = MockScolariteDataSource.programs.first.groups.first;
   Weekday _selectedDay = Weekday.monday;
   bool _weeklyView = true;
+  bool _showNoSessionsToday = false;
   bool _isLoading = true;
   List<ScheduledSession>? _schedule;
   String? _errorMessage;
@@ -82,6 +83,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
   }
 
   List<ScheduledSession> get _sessions {
+    if (_showNoSessionsToday) return [];
     return (_schedule ?? []).where((scheduled) {
       final session = scheduled.session;
       final matchesGroup =
@@ -236,12 +238,19 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
                   ),
                 ],
                 selected: {_weeklyView},
-                onSelectionChanged: (selection) =>
-                    setState(() => _weeklyView = selection.first),
+                onSelectionChanged: (selection) => setState(() {
+                  _weeklyView = selection.first;
+                  _showNoSessionsToday = false;
+                }),
+              ),
+              OutlinedButton.icon(
+                onPressed: _showToday,
+                icon: const Icon(Icons.today_outlined),
+                label: const Text('Aujourd’hui'),
               ),
             ],
           ),
-          if (!_weeklyView) ...[
+          if (!_weeklyView && !_showNoSessionsToday) ...[
             const SizedBox(height: 16),
             DropdownButtonFormField<Weekday>(
               initialValue: _selectedDay,
@@ -257,18 +266,18 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
                     child: Text(_weekdayLabels[day]!),
                   ),
               ],
-              onChanged: (day) {
-                if (day != null) setState(() => _selectedDay = day);
-              },
+              onChanged: _selectDay,
             ),
           ],
           const SizedBox(height: 18),
           if (sessions.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                'Aucune séance prévue pour cette sélection.',
-                style: TextStyle(color: UmpCampusColors.textMuted),
+                _showNoSessionsToday
+                    ? 'Aucune séance prévue aujourd’hui.'
+                    : 'Aucune séance prévue pour cette sélection.',
+                style: const TextStyle(color: UmpCampusColors.textMuted),
               ),
             )
           else
@@ -296,6 +305,25 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
         ],
       ),
     );
+  }
+
+  void _showToday() {
+    final today = DateTime.now().weekday;
+    setState(() {
+      _weeklyView = false;
+      _showNoSessionsToday = today > DateTime.friday;
+      if (!_showNoSessionsToday) {
+        _selectedDay = Weekday.values[today - DateTime.monday];
+      }
+    });
+  }
+
+  void _selectDay(Weekday? day) {
+    if (day == null) return;
+    setState(() {
+      _selectedDay = day;
+      _showNoSessionsToday = false;
+    });
   }
 
   Widget _buildNotice(String message, {required bool isError}) {
