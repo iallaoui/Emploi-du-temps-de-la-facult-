@@ -2,6 +2,7 @@
 -- Conserve le schéma et les migrations. Exécuter manuellement avant seed.sql.
 begin;
 truncate table
+  public.demo_students,
   public.timetable_notifications,
   public.timetable_session_changes,
   public.timetable_sessions,
