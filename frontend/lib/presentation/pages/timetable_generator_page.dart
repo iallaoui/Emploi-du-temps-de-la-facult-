@@ -651,6 +651,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
           ),
           const SizedBox(height: 16),
           TableCalendar<ScheduledSession>(
+            locale: 'fr_FR',
             firstDay: AcademicCalendar.schoolYearStart(DateTime.now()),
             lastDay: AcademicCalendar.schoolYearEnd(DateTime.now()),
             focusedDay: _focusedDay,
