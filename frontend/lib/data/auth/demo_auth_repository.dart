@@ -1,6 +1,6 @@
 import '../datasources/mock_scolarite_data_source.dart';
 
-enum DemoRole { student, professor }
+enum DemoRole { student, professor, generator }
 
 class DemoAuthProfile {
   const DemoAuthProfile({
@@ -17,10 +17,13 @@ class DemoAuthProfile {
 
   bool get isStudent => role == DemoRole.student;
   bool get isProfessor => role == DemoRole.professor;
+  bool get isGenerator => role == DemoRole.generator;
 }
 
 /// Main Service identity fixture consumed by the timetable subservice.
 class DemoAuthRepository {
+  static final instance = DemoAuthRepository();
+
   DemoAuthProfile? currentProfile;
 
   DemoAuthProfile? signIn({
@@ -46,7 +49,7 @@ class DemoAuthRepository {
           number > 20 ||
           password.isEmpty || password != const String.fromEnvironment('DEMO_STUDENT_PASSWORD'))
         return null;
-    } else {
+    } else if (role == DemoRole.professor) {
       final match = RegExp(r'enseignant(\d+)@faculte\.demo').firstMatch(value);
       final number = int.tryParse(match?.group(1) ?? '');
       if (number == null ||
@@ -55,6 +58,11 @@ class DemoAuthRepository {
           password.isEmpty || password != const String.fromEnvironment('DEMO_PROFESSOR_PASSWORD'))
         return null;
       accountId = 'demo-prof-$number';
+    } else {
+      if (value != 'admin@faculte.demo' || password.isEmpty || password != const String.fromEnvironment('DEMO_ADMIN_PASSWORD')) {
+        return null;
+      }
+      accountId = 'demo-admin';
     }
 
     final id = accountId;

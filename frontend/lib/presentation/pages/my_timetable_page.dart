@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/student_group_preferences.dart';
+import '../../data/auth/demo_auth_repository.dart';
 import '../../data/academic_calendar.dart';
 import '../../data/timetable_schedule_service.dart';
 import '../widgets/scheduled_session_card.dart';
@@ -47,17 +48,25 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
   @override
   void initState() {
     super.initState();
+    final profile = DemoAuthRepository.instance.currentProfile;
+    if (profile?.isStudent == true && profile?.group != null) {
+      _selectedGroup = profile!.group!;
+      _selectedProgram = profile.group!.split('-').first;
+    }
     _loadTimetable();
   }
 
   Future<void> _loadTimetable() async {
     var programCode = _selectedProgram;
     var groupCode = _selectedGroup;
+    final signedInStudent = DemoAuthRepository.instance.currentProfile;
     String? preferencesError;
     try {
-      final selection = await _studentPreferences.load();
-      programCode = selection.programCode;
-      groupCode = selection.groupCode;
+      if (signedInStudent?.isStudent != true) {
+        final selection = await _studentPreferences.load();
+        programCode = selection.programCode;
+        groupCode = selection.groupCode;
+      }
     } on PlatformException {
       preferencesError =
           'Impossible de charger votre groupe enregistré. '

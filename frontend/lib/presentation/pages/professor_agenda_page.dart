@@ -1,4 +1,5 @@
 import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
+import 'package:emploi_du_temps_frontend/data/auth/demo_auth_repository.dart';
 import 'package:emploi_du_temps_frontend/data/timetable_schedule_service.dart';
 import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 import 'package:flutter/material.dart';
@@ -41,6 +42,16 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
       MockScolariteDataSource.assignments.first.teacherId;
   Weekday _selectedDay = Weekday.monday;
   bool _weeklyView = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final profile = DemoAuthRepository.instance.currentProfile;
+    if (profile?.isProfessor == true &&
+        _teacherIds.contains(profile!.accountId)) {
+      _selectedTeacherId = profile.accountId;
+    }
+  }
 
   String get _selectedTeacherName =>
       MockScolariteDataSource().profileFor(_selectedTeacherId)?.name ??
