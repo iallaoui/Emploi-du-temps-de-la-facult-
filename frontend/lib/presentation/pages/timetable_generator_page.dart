@@ -40,6 +40,8 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   Weekday _selectedDay = Weekday.monday;
   bool _weeklyView = true;
   _SessionFilter _sessionFilter = _SessionFilter.all;
+  String _filterProgram = 'ALL';
+  int? _filterSemester;
   List<ScheduledSession>? _schedule;
   String? _errorMessage;
   String? _preferencesError;
@@ -90,7 +92,9 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   List<ScheduledSession> get _visibleSessions {
     final selectedGroupSchedule = (_schedule ?? []).where((scheduled) {
       final session = scheduled.session;
-      return true;
+      return (_filterProgram == 'ALL' ||
+              session.programs.contains(_filterProgram)) &&
+          (_filterSemester == null || session.semester == _filterSemester);
     });
 
     return selectedGroupSchedule
@@ -121,26 +125,46 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
       return;
     }
 
-    final result = generateTimetable(
-      assignments: _assignments,
+    // Les semestres impairs et pairs ne se déroulent pas pendant la même
+    // période universitaire. Les générer ensemble rend le problème beaucoup
+    // trop contraint (salles/professeurs/groupes en conflit). On résout donc
+    // deux plannings indépendants, puis on les affiche ensemble.
+    final oddAssignments = _assignments
+        .where((assignment) => assignment.semester.isOdd)
+        .toList();
+    final evenAssignments = _assignments
+        .where((assignment) => !assignment.semester.isOdd)
+        .toList();
+
+    final oddSchedule = generateTimetable(
+      assignments: oddAssignments,
+      groupsByProgram: _groupsByProgram,
+      rooms: _rooms,
+      days: _orderedSelectedDays,
+    );
+    final evenSchedule = generateTimetable(
+      assignments: evenAssignments,
       groupsByProgram: _groupsByProgram,
       rooms: _rooms,
       days: _orderedSelectedDays,
     );
 
-    if (result == null || result.isEmpty) {
+    if (oddSchedule == null || oddSchedule.isEmpty ||
+        evenSchedule == null || evenSchedule.isEmpty) {
       setState(() {
         _schedule = null;
         _errorMessage =
-            'Aucun planning ne respecte ces contraintes. Essayez d’ajouter des jours.';
+            'Impossible de générer un planning complet pour les semestres pairs et impairs.';
       });
       return;
     }
 
     try {
-      await _timetableRepository.createTimetable(
-        'Planning global ${DateTime.now().year}',
-        result,
+      await _timetableRepository.replaceGeneratedPlannings(
+        oddName: 'Planning semestres impairs ${DateTime.now().year}',
+        oddSessions: oddSchedule,
+        evenName: 'Planning semestres pairs ${DateTime.now().year}',
+        evenSessions: evenSchedule,
       );
     } catch (error) {
       if (!mounted) return;
@@ -153,7 +177,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
     }
 
     setState(() {
-      _schedule = result;
+      _schedule = [...oddSchedule, ...evenSchedule];
       _errorMessage = null;
       if (!_selectedDays.contains(_selectedDay)) {
         _selectedDay = _orderedSelectedDays.first;
@@ -227,7 +251,6 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               children: [
                 _buildIntroduction(),
                 const SizedBox(height: 20),
-                _buildControls(),
                 const SizedBox(height: 24),
                 _buildResults(),
               ],
@@ -246,7 +269,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: UmpCampusColors.cardBorder),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -263,6 +286,18 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
             'L’algorithme répartit automatiquement les cours, les salles et '
             'les enseignants sans chevauchement.',
             style: TextStyle(color: UmpCampusColors.textMuted, height: 1.5),
+          ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: _loadingSelection ? null : _generateSchedule,
+            icon: Icon(
+              _loadingSelection ? Icons.hourglass_top : Icons.auto_awesome,
+            ),
+            label: Text(
+              _loadingSelection
+                  ? 'Chargement des données...'
+                  : 'Générer le planning',
+            ),
           ),
         ],
       ),
@@ -421,6 +456,47 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: _filterProgram,
+                  decoration: const InputDecoration(labelText: 'Filière'),
+                  items: [
+                    const DropdownMenuItem(
+                      value: 'ALL',
+                      child: Text('Toutes les filières'),
+                    ),
+                    for (final program
+                        in _assignments.map((a) => a.program).toSet())
+                      DropdownMenuItem(value: program, child: Text(program)),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _filterProgram = value ?? 'ALL'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButtonFormField<int?>(
+                  initialValue: _filterSemester,
+                  decoration: const InputDecoration(labelText: 'Semestre'),
+                  items: [
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('Tous les semestres'),
+                    ),
+                    for (var semester = 1; semester <= 6; semester++)
+                      DropdownMenuItem(
+                        value: semester,
+                        child: Text('S$semester'),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _filterSemester = value),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,

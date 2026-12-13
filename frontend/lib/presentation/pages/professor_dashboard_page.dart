@@ -91,18 +91,6 @@ class ProfessorDashboardPage extends StatelessWidget {
                         SizedBox(
                           width: cardWidth,
                           child: _ProfessorServiceCard(
-                            title: 'Générateur de planning',
-                            description:
-                                'Préparer un emploi du temps sans conflits '
-                                'de salles ou d’horaires.',
-                            icon: Icons.auto_awesome,
-                            onTap: () =>
-                                Navigator.of(context).pushNamed('/generator'),
-                          ),
-                        ),
-                        SizedBox(
-                          width: cardWidth,
-                          child: _ProfessorServiceCard(
                             title: 'Annonces',
                             description:
                                 'Consulter les informations et changements '
