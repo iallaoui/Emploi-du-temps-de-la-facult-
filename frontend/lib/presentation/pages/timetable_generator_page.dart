@@ -63,7 +63,22 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   void initState() {
     super.initState();
     _loadGeneratorData();
+    _loadExistingSchedule();
     _loadPendingChanges();
+  }
+
+  Future<void> _loadExistingSchedule() async {
+    try {
+      final sessions = await _timetableRepository.sessions();
+      if (!mounted || sessions.isEmpty) return;
+      setState(() {
+        _schedule = sessions;
+        _errorMessage = null;
+      });
+    } catch (_) {
+      // The generator can still create a new planning if no previous one
+      // exists or if the database has not received the migrations yet.
+    }
   }
 
   Future<void> _loadPendingChanges() async {
@@ -657,7 +672,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
                 _filterSemester = _defaultSemesterFor(day);
               });
             },
-            calendarFormat: CalendarFormat.month,
+            calendarFormat: _weeklyView ? CalendarFormat.week : CalendarFormat.month,
             startingDayOfWeek: StartingDayOfWeek.monday,
             headerStyle: const HeaderStyle(formatButtonVisible: false, titleCentered: true),
             calendarStyle: const CalendarStyle(markerDecoration: BoxDecoration(color: UmpCampusColors.accentOrange, shape: BoxShape.circle)),

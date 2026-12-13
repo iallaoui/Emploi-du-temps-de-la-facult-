@@ -62,7 +62,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
     if (profile?.isStudent == true && profile?.group != null) {
       _selectedGroup = profile!.group!;
       _selectedProgram = profile.group!.split('-').first;
-      _baseSemester = profile.semester ?? 1;
+      _baseSemester = ((profile.studyYear ?? ((profile.semester ?? 1) + 1) ~/ 2) * 2) - 1;
       _selectedSemester = AcademicCalendar.displaySemester(_baseSemester, _focusedDay);
     }
     _loadTimetable();
@@ -209,14 +209,6 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
                 'Filière $_selectedProgram · Semestre S$_selectedSemester',
                 style: const TextStyle(color: UmpCampusColors.textMuted),
               ),
-              const SizedBox(height: 6),
-              Text(
-                AcademicCalendar.labelFor(_focusedDay),
-                style: const TextStyle(
-                  color: UmpCampusColors.accentTeal,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ],
           ),
         ],
@@ -312,7 +304,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
             selectedDayPredicate: (day) =>
                 _selectedDate != null && isSameDay(_selectedDate, day),
             eventLoader: (day) => _calendarSessions(day),
-            calendarFormat: CalendarFormat.month,
+            calendarFormat: _weeklyView ? CalendarFormat.week : CalendarFormat.month,
             startingDayOfWeek: StartingDayOfWeek.monday,
             onDaySelected: (selectedDay, focusedDay) {
               final weekday = selectedDay.weekday;

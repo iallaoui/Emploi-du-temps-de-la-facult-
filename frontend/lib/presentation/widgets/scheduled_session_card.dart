@@ -67,7 +67,7 @@ class ScheduledSessionCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${session.programs.join(' + ')} · S${session.semester} · '
-                  '$kind · ${session.group ?? group} · $teacher',
+                  '$kind${session.kind == SessionKind.lecture ? '' : ' · ${session.group ?? group}'} · $teacher',
                   style: const TextStyle(
                     color: UmpCampusColors.textMuted,
                     fontSize: 12,
