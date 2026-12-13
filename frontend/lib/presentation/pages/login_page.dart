@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../data/auth/demo_auth_repository.dart';
 import '../widgets/ump_logo.dart';
 
-enum LoginRole { student, professor, generator }
-
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -17,7 +15,6 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  LoginRole _selectedRole = LoginRole.student;
   String? _error;
 
   static final auth = DemoAuthRepository.instance;
@@ -29,17 +26,12 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final profile = auth.signIn(
+    final profile = await auth.signIn(
       identifier: _emailController.text,
       password: _passwordController.text,
-      role: switch (_selectedRole) {
-        LoginRole.student => DemoRole.student,
-        LoginRole.professor => DemoRole.professor,
-        LoginRole.generator => DemoRole.generator,
-      },
     );
     if (profile == null) {
       setState(() => _error = 'Identifiants ou rôle incorrect.');
@@ -47,10 +39,10 @@ class _LoginPageState extends State<LoginPage> {
     }
     setState(() => _error = null);
 
-    final destination = switch (_selectedRole) {
-      LoginRole.student => '/dashboard',
-      LoginRole.professor => '/professor-dashboard',
-      LoginRole.generator => '/generator',
+    final destination = switch (profile.role) {
+      DemoRole.student => '/dashboard',
+      DemoRole.professor => '/professor-dashboard',
+      DemoRole.generator => '/generator',
     };
     Navigator.of(context).pushReplacementNamed(destination);
   }
@@ -90,8 +82,6 @@ class _LoginPageState extends State<LoginPage> {
       formKey: _formKey,
       emailController: _emailController,
       passwordController: _passwordController,
-      selectedRole: _selectedRole,
-      onRoleChanged: (role) => setState(() => _selectedRole = role),
       obscurePassword: _obscurePassword,
       onTogglePassword: () =>
           setState(() => _obscurePassword = !_obscurePassword),
@@ -167,8 +157,6 @@ class _LoginPanel extends StatelessWidget {
     required this.formKey,
     required this.emailController,
     required this.passwordController,
-    required this.selectedRole,
-    required this.onRoleChanged,
     required this.obscurePassword,
     required this.onTogglePassword,
     required this.onSubmit,
@@ -178,8 +166,6 @@ class _LoginPanel extends StatelessWidget {
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
   final TextEditingController passwordController;
-  final LoginRole selectedRole;
-  final ValueChanged<LoginRole> onRoleChanged;
   final bool obscurePassword;
   final VoidCallback onTogglePassword;
   final VoidCallback onSubmit;
@@ -223,35 +209,6 @@ class _LoginPanel extends StatelessWidget {
                   style: TextStyle(color: Color(0xFFD6C7BE), fontSize: 14),
                 ),
                 const SizedBox(height: 24),
-                SegmentedButton<LoginRole>(
-                  segments: const [
-                    ButtonSegment(
-                      value: LoginRole.student,
-                      label: Text('Étudiant'),
-                      icon: Icon(Icons.school_outlined),
-                    ),
-                    ButtonSegment(
-                      value: LoginRole.professor,
-                      label: Text('Professeur'),
-                      icon: Icon(Icons.cast_for_education_outlined),
-                    ),
-                    ButtonSegment(
-                      value: LoginRole.generator,
-                      label: Text('Gestionnaire'),
-                      icon: Icon(Icons.auto_awesome_outlined),
-                    ),
-                  ],
-                  selected: {selectedRole},
-                  onSelectionChanged: (roles) => onRoleChanged(roles.first),
-                  style: SegmentedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    selectedForegroundColor: Colors.white,
-                    selectedBackgroundColor: UmpCampusColors.accentOrange,
-                    side: const BorderSide(
-                      color: UmpCampusColors.darkBrownBorder,
-                    ),
-                  ),
-                ),
                 if (error != null) ...[
                   const SizedBox(height: 12),
                   Text(error!, style: const TextStyle(color: Colors.redAccent)),

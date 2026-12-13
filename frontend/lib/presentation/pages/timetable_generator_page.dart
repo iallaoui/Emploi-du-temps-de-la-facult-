@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../data/student_group_preferences.dart';
 import '../../data/auth/demo_auth_repository.dart';
 import '../../data/timetable_schedule_service.dart';
+import '../../data/supabase_timetable_repository.dart';
 import '../widgets/ump_logo.dart';
 import '../widgets/scheduled_session_card.dart';
 
@@ -45,6 +46,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   String? _preferencesError;
   bool _loadingSelection = true;
   final _studentPreferences = StudentGroupPreferences();
+  final _timetableRepository = SupabaseTimetableRepository();
 
   List<Weekday> get _orderedSelectedDays =>
       Weekday.values.where(_selectedDays.contains).toList();
@@ -106,7 +108,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
     _SessionFilter.practical => scheduled.session.kind == SessionKind.practical,
   };
 
-  void _generateSchedule() {
+  Future<void> _generateSchedule() async {
     if (_selectedDays.isEmpty) {
       setState(() {
         _schedule = null;
@@ -118,11 +120,33 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
 
     final result = generateDemoTimetable(days: _orderedSelectedDays);
 
+    if (result == null || result.isEmpty) {
+      setState(() {
+        _schedule = null;
+        _errorMessage =
+            'Aucun planning ne respecte ces contraintes. Essayez d’ajouter des jours.';
+      });
+      return;
+    }
+
+    try {
+      await _timetableRepository.createTimetable(
+        'Planning global ${DateTime.now().year}',
+        result,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _schedule = null;
+        _errorMessage =
+            'Le planning a été généré mais impossible de le sauvegarder dans Supabase.';
+      });
+      return;
+    }
+
     setState(() {
       _schedule = result;
-      _errorMessage = result == null
-          ? 'Aucun planning ne respecte ces contraintes. Essayez d’ajouter des jours.'
-          : null;
+      _errorMessage = null;
       if (!_selectedDays.contains(_selectedDay)) {
         _selectedDay = _orderedSelectedDays.first;
       }

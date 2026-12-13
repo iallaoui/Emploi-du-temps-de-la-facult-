@@ -200,7 +200,7 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
+                onPressed: () => Navigator.pop<String>(dialogContext),
                 child: const Text('Annuler'),
               ),
               FilledButton(
