@@ -20,6 +20,24 @@ class _LoginPageState extends State<LoginPage> {
   static final auth = DemoAuthRepository.instance;
 
   @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  Future<void> _restoreSession() async {
+    final profile = await auth.restoreSession();
+    if (!mounted || profile == null) return;
+    Navigator.of(context).pushReplacementNamed(_routeFor(profile));
+  }
+
+  String _routeFor(DemoAuthProfile profile) => switch (profile.role) {
+    DemoRole.student => '/dashboard',
+    DemoRole.professor => '/professor-dashboard',
+    DemoRole.generator => '/generator',
+  };
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
@@ -39,12 +57,7 @@ class _LoginPageState extends State<LoginPage> {
     }
     setState(() => _error = null);
 
-    final destination = switch (profile.role) {
-      DemoRole.student => '/dashboard',
-      DemoRole.professor => '/professor-dashboard',
-      DemoRole.generator => '/generator',
-    };
-    Navigator.of(context).pushReplacementNamed(destination);
+    Navigator.of(context).pushReplacementNamed(_routeFor(profile));
   }
 
   @override

@@ -25,6 +25,16 @@ class DemoAuthRepository {
   static final instance = DemoAuthRepository();
   DemoAuthProfile? currentProfile;
 
+  Future<DemoAuthProfile?> restoreSession() async {
+    if (supabase.auth.currentSession == null) return null;
+    try {
+      final identity = await supabase.rpc('resolve_current_identity');
+      return currentProfile = _profileFromIdentity(identity);
+    } on PostgrestException {
+      return null;
+    }
+  }
+
   Future<DemoAuthProfile?> signIn({
     required String identifier,
     required String password,
@@ -33,27 +43,32 @@ class DemoAuthRepository {
     final email = value.contains('@') ? value : '$value@etudiant.faculte.demo';
     try {
       await supabase.auth.signInWithPassword(email: email, password: password);
-      final identity = await supabase.rpc('resolve_current_identity');
-      if (identity is! Map) return null;
-      final role = switch (identity['role']) {
-        'student' => DemoRole.student,
-        'professor' => DemoRole.professor,
-        'generator' => DemoRole.generator,
-        _ => null,
-      };
-      if (role == null) return null;
-      return currentProfile = DemoAuthProfile(
-        accountId: identity['account_id'] as String,
-        role: role,
-        name: identity['name'] as String,
-        group: identity['group_code'] as String?,
-        semester: (identity['semester_number'] as num?)?.toInt(),
+      return currentProfile = _profileFromIdentity(
+        await supabase.rpc('resolve_current_identity'),
       );
     } on AuthException {
       return null;
     } on PostgrestException {
       return null;
     }
+  }
+
+  DemoAuthProfile? _profileFromIdentity(dynamic identity) {
+    if (identity is! Map) return null;
+    final role = switch (identity['role']) {
+      'student' => DemoRole.student,
+      'professor' => DemoRole.professor,
+      'generator' => DemoRole.generator,
+      _ => null,
+    };
+    if (role == null) return null;
+    return DemoAuthProfile(
+      accountId: identity['account_id'] as String,
+      role: role,
+      name: identity['name'] as String,
+      group: identity['group_code'] as String?,
+      semester: (identity['semester_number'] as num?)?.toInt(),
+    );
   }
 
   Future<void> signOut() async {

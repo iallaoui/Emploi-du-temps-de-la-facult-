@@ -64,22 +64,7 @@ class SupabaseTimetableRepository {
     String name,
     List<ScheduledSession> sessions,
   ) async {
-    final payload = [
-      for (final scheduled in sessions)
-        {
-          'program_codes': scheduled.session.programs,
-          'semester_number': scheduled.session.semester,
-          'group_code': scheduled.session.group,
-          'module_code': scheduled.session.moduleCode,
-          'module_title': scheduled.session.moduleTitle,
-          'professor_code': scheduled.session.teacherId,
-          'room_code': scheduled.room.code,
-          'kind': _kindValue(scheduled.session.kind),
-          'weekday': scheduled.day.index + 1,
-          'starts_at': _timeValue(scheduled.hours.startHour),
-          'ends_at': _timeValue(scheduled.hours.endHour),
-        },
-    ];
+    final payload = _sessionPayload(sessions);
     final id = await supabase.rpc(
       'create_timetable',
       params: {'p_name': name, 'p_sessions': payload},
@@ -87,12 +72,49 @@ class SupabaseTimetableRepository {
     return id as String;
   }
 
+  Future<void> replaceGeneratedPlannings({
+    required String oddName,
+    required List<ScheduledSession> oddSessions,
+    required String evenName,
+    required List<ScheduledSession> evenSessions,
+  }) async {
+    await supabase.rpc(
+      'replace_generated_plannings',
+      params: {
+        'p_odd_name': oddName,
+        'p_odd_sessions': _sessionPayload(oddSessions),
+        'p_even_name': evenName,
+        'p_even_sessions': _sessionPayload(evenSessions),
+      },
+    );
+  }
+
+  List<Map<String, dynamic>> _sessionPayload(
+    List<ScheduledSession> sessions,
+  ) => [
+    for (final scheduled in sessions)
+      {
+        'program_codes': scheduled.session.programs,
+        'semester_number': scheduled.session.semester,
+        'group_code': scheduled.session.group,
+        'module_code': scheduled.session.moduleCode,
+        'module_title': scheduled.session.moduleTitle,
+        'professor_code': scheduled.session.teacherId,
+        'room_code': scheduled.room.code,
+        'kind': _kindValue(scheduled.session.kind),
+        'weekday': scheduled.day.index + 1,
+        'starts_at': _timeValue(scheduled.hours.startHour),
+        'ends_at': _timeValue(scheduled.hours.endHour),
+      },
+  ];
+
   Future<List<ScheduledSession>> sessions() async {
     final rows = await supabase
         .from('timetable_sessions')
         .select(
           'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind)',
-        );
+        )
+        .not('semester_number', 'is', null);
 
     return [for (final row in rows) _mapSession(row)];
   }

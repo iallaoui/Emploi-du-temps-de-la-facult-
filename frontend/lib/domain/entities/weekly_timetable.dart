@@ -55,9 +55,7 @@ const List<HourBlock> campusHourBlocks = [
 
 bool roomSupportsSession(RoomKind room, SessionKind session) =>
     switch (session) {
-      SessionKind.lecture =>
-        room == RoomKind.amphitheater || room == RoomKind.classroom,
-      SessionKind.tutorial =>
-        room == RoomKind.classroom || room == RoomKind.tutorialRoom,
+      SessionKind.lecture => room == RoomKind.amphitheater,
+      SessionKind.tutorial => room == RoomKind.tutorialRoom,
       SessionKind.practical => room == RoomKind.lab,
     };

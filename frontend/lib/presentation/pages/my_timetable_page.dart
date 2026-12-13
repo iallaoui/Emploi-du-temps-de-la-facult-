@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../../data/student_group_preferences.dart';
 import '../../data/auth/demo_auth_repository.dart';
-import '../../data/academic_calendar.dart';
 import '../../data/timetable_schedule_service.dart';
 import '../../data/supabase_timetable_repository.dart';
 import '../widgets/scheduled_session_card.dart';
@@ -180,28 +179,10 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
               ),
               const SizedBox(height: 7),
               Text(
-                'Filière $_selectedProgram · Groupe $_selectedGroup',
+                'Filière $_selectedProgram · Semestre S$_selectedSemester',
                 style: const TextStyle(color: UmpCampusColors.textMuted),
               ),
-              const SizedBox(height: 6),
-              Text(
-                AcademicCalendar.labelFor(DateTime.now()),
-                style: const TextStyle(
-                  color: UmpCampusColors.accentTeal,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ],
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(context).pushNamed('/generator'),
-            style: FilledButton.styleFrom(
-              backgroundColor: UmpCampusColors.darkBrown,
-              foregroundColor: Colors.white,
-            ),
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('Générer un planning'),
           ),
         ],
       ),
