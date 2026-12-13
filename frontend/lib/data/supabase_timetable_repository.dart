@@ -1,5 +1,7 @@
 import 'supabase_client.dart';
 import '../domain/entities/weekly_timetable.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SupabaseTimetableRepository {
   Future<
@@ -109,14 +111,26 @@ class SupabaseTimetableRepository {
   ];
 
   Future<List<ScheduledSession>> sessions() async {
-    final rows = await supabase
-        .from('timetable_sessions')
-        .select(
-          'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind)',
-        )
-        .not('semester_number', 'is', null);
-
-    return [for (final row in rows) _mapSession(row)];
+    try {
+      final rows = await supabase
+          .from('timetable_sessions')
+          .select(
+            'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind)',
+          )
+          .not('semester_number', 'is', null);
+      final result = [for (final row in rows) _mapSession(row)];
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('cached_timetable_sessions', jsonEncode(rows));
+      return result;
+    } catch (_) {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString('cached_timetable_sessions');
+      if (cached == null) rethrow;
+      final rows = (jsonDecode(cached) as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
+      return [for (final row in rows) _mapSession(row)];
+    }
   }
 
   Future<void> requestSessionChange({
@@ -160,10 +174,20 @@ class SupabaseTimetableRepository {
   }
 
   Future<List<Map<String, dynamic>>> notifications() async {
-    final rows = await supabase.from('timetable_notifications').select(
-      'id, scope, title, message, created_at',
-    ).order('created_at', ascending: false);
-    return [for (final row in rows) Map<String, dynamic>.from(row)];
+    try {
+      final rows = await supabase.from('timetable_notifications').select(
+        'id, scope, title, message, created_at',
+      ).order('created_at', ascending: false);
+      final result = [for (final row in rows) Map<String, dynamic>.from(row)];
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('cached_timetable_notifications', jsonEncode(result));
+      return result;
+    } catch (_) {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('cached_timetable_notifications');
+      if (raw == null) rethrow;
+      return [for (final row in (jsonDecode(raw) as List)) Map<String, dynamic>.from(row)];
+    }
   }
 
   DateTime _nextDateForWeekday(Weekday weekday) {

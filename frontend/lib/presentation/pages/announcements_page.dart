@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../data/student_group_preferences.dart';
 import '../widgets/ump_logo.dart';
 import '../../data/supabase_timetable_repository.dart';
+import '../../data/supabase_client.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 enum _AnnouncementType { roomChange, information }
 
@@ -99,6 +101,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   bool _onlyStudentGroup = true;
   List<Map<String, dynamic>> _liveNotifications = const [];
   final _timetableRepository = SupabaseTimetableRepository();
+  RealtimeChannel? _notificationChannel;
   final _studentPreferences = StudentGroupPreferences();
 
   @override
@@ -106,6 +109,21 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     super.initState();
     _loadStudentGroup();
     _loadNotifications();
+    _notificationChannel = supabase
+        .channel('timetable-notifications-live')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'timetable_notifications',
+          callback: (_) => _loadNotifications(),
+        )
+        .subscribe();
+  }
+
+  @override
+  void dispose() {
+    if (_notificationChannel != null) supabase.removeChannel(_notificationChannel!);
+    super.dispose();
   }
 
   Future<void> _loadNotifications() async {
