@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../supabase_client.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum DemoRole { student, professor, generator }
 
@@ -31,9 +33,11 @@ class DemoAuthRepository {
     if (supabase.auth.currentSession == null) return null;
     try {
       final identity = await supabase.rpc('resolve_current_identity');
-      return currentProfile = _profileFromIdentity(identity);
+      final profile = _profileFromIdentity(identity);
+      if (profile != null) await _cacheProfile(profile);
+      return currentProfile = profile;
     } on PostgrestException {
-      return null;
+      return currentProfile = await _readCachedProfile();
     }
   }
 
@@ -45,14 +49,37 @@ class DemoAuthRepository {
     final email = value.contains('@') ? value : '$value@etudiant.faculte.demo';
     try {
       await supabase.auth.signInWithPassword(email: email, password: password);
-      return currentProfile = _profileFromIdentity(
-        await supabase.rpc('resolve_current_identity'),
-      );
+      final profile = _profileFromIdentity(await supabase.rpc('resolve_current_identity'));
+      if (profile != null) await _cacheProfile(profile);
+      return currentProfile = profile;
     } on AuthException {
       return null;
     } on PostgrestException {
       return null;
     }
+  }
+
+  Future<void> _cacheProfile(DemoAuthProfile profile) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('cached_auth_profile', jsonEncode({
+      'accountId': profile.accountId, 'role': profile.role.name,
+      'name': profile.name, 'group': profile.group,
+      'semester': profile.semester, 'studyYear': profile.studyYear,
+    }));
+  }
+
+  Future<DemoAuthProfile?> _readCachedProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('cached_auth_profile');
+    if (raw == null) return null;
+    final data = jsonDecode(raw) as Map;
+    final role = DemoRole.values.firstWhere((r) => r.name == data['role']);
+    return DemoAuthProfile(
+      accountId: data['accountId'] as String, role: role,
+      name: data['name'] as String, group: data['group'] as String?,
+      semester: (data['semester'] as num?)?.toInt(),
+      studyYear: (data['studyYear'] as num?)?.toInt(),
+    );
   }
 
   DemoAuthProfile? _profileFromIdentity(dynamic identity) {
