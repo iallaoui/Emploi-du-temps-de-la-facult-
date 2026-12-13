@@ -159,6 +159,13 @@ class SupabaseTimetableRepository {
     });
   }
 
+  Future<List<Map<String, dynamic>>> notifications() async {
+    final rows = await supabase.from('timetable_notifications').select(
+      'id, scope, title, message, created_at',
+    ).order('created_at', ascending: false);
+    return [for (final row in rows) Map<String, dynamic>.from(row)];
+  }
+
   DateTime _nextDateForWeekday(Weekday weekday) {
     final now = DateTime.now();
     final delta = (weekday.index + 1 - now.weekday) % 7;

@@ -10,12 +10,14 @@ class DemoAuthProfile {
     required this.name,
     this.group,
     this.semester,
+    this.studyYear,
   });
   final String accountId;
   final DemoRole role;
   final String name;
   final String? group;
   final int? semester;
+  final int? studyYear;
   bool get isStudent => role == DemoRole.student;
   bool get isProfessor => role == DemoRole.professor;
   bool get isGenerator => role == DemoRole.generator;
@@ -68,6 +70,7 @@ class DemoAuthRepository {
       name: identity['name'] as String,
       group: identity['group_code'] as String?,
       semester: (identity['semester_number'] as num?)?.toInt(),
+      studyYear: (identity['study_year'] as num?)?.toInt(),
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/student_group_preferences.dart';
 import '../widgets/ump_logo.dart';
+import '../../data/supabase_timetable_repository.dart';
 
 enum _AnnouncementType { roomChange, information }
 
@@ -96,12 +97,22 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   String? _studentGroup;
   String? _preferencesError;
   bool _onlyStudentGroup = true;
+  List<Map<String, dynamic>> _liveNotifications = const [];
+  final _timetableRepository = SupabaseTimetableRepository();
   final _studentPreferences = StudentGroupPreferences();
 
   @override
   void initState() {
     super.initState();
     _loadStudentGroup();
+    _loadNotifications();
+  }
+
+  Future<void> _loadNotifications() async {
+    try {
+      final notifications = await _timetableRepository.notifications();
+      if (mounted) setState(() => _liveNotifications = notifications);
+    } catch (_) {}
   }
 
   Future<void> _loadStudentGroup() async {
@@ -181,6 +192,14 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                 const SizedBox(height: 18),
                 _buildFilters(),
                 const SizedBox(height: 18),
+                for (final notification in _liveNotifications)
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.notifications_active_outlined),
+                      title: Text(notification['title'] as String? ?? 'Notification'),
+                      subtitle: Text(notification['message'] as String? ?? ''),
+                    ),
+                  ),
                 if (announcements.isEmpty)
                   _buildEmptyState()
                 else
