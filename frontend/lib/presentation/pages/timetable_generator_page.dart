@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/student_group_preferences.dart';
+import '../../data/auth/demo_auth_repository.dart';
 import '../../data/timetable_schedule_service.dart';
 import '../widgets/ump_logo.dart';
 import '../widgets/scheduled_session_card.dart';
@@ -167,6 +168,16 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (DemoAuthRepository.instance.currentProfile?.isGenerator != true) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Accès refusé')),
+        body: const Center(
+          child: Text(
+            'La génération des emplois est réservée au gestionnaire.',
+          ),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: UmpCampusColors.pageBackground,
       appBar: AppBar(

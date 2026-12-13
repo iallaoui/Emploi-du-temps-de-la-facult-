@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/auth/demo_auth_repository.dart';
 import '../widgets/ump_logo.dart';
 
-enum LoginRole { student, professor }
+enum LoginRole { student, professor, generator }
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -20,7 +20,7 @@ class _LoginPageState extends State<LoginPage> {
   LoginRole _selectedRole = LoginRole.student;
   String? _error;
 
-  static final auth = DemoAuthRepository();
+  static final auth = DemoAuthRepository.instance;
 
   @override
   void dispose() {
@@ -35,9 +35,11 @@ class _LoginPageState extends State<LoginPage> {
     final profile = auth.signIn(
       identifier: _emailController.text,
       password: _passwordController.text,
-      role: _selectedRole == LoginRole.student
-          ? DemoRole.student
-          : DemoRole.professor,
+      role: switch (_selectedRole) {
+        LoginRole.student => DemoRole.student,
+        LoginRole.professor => DemoRole.professor,
+        LoginRole.generator => DemoRole.generator,
+      },
     );
     if (profile == null) {
       setState(() => _error = 'Identifiants ou rôle incorrect.');
@@ -45,9 +47,11 @@ class _LoginPageState extends State<LoginPage> {
     }
     setState(() => _error = null);
 
-    final destination = _selectedRole == LoginRole.student
-        ? '/dashboard'
-        : '/professor-dashboard';
+    final destination = switch (_selectedRole) {
+      LoginRole.student => '/dashboard',
+      LoginRole.professor => '/professor-dashboard',
+      LoginRole.generator => '/generator',
+    };
     Navigator.of(context).pushReplacementNamed(destination);
   }
 
@@ -230,6 +234,11 @@ class _LoginPanel extends StatelessWidget {
                       value: LoginRole.professor,
                       label: Text('Professeur'),
                       icon: Icon(Icons.cast_for_education_outlined),
+                    ),
+                    ButtonSegment(
+                      value: LoginRole.generator,
+                      label: Text('Gestionnaire'),
+                      icon: Icon(Icons.auto_awesome_outlined),
                     ),
                   ],
                   selected: {selectedRole},
