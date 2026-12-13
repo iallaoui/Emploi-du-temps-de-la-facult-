@@ -224,4 +224,29 @@ void main() {
 
     expect(find.text('Mes services'), findsOneWidget);
   });
+
+  testWidgets('le mode professeur ouvre un accueil distinct', (tester) async {
+    tester.view.physicalSize = const Size(1366, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FrontendApp());
+    await tester.tap(find.text('Déconnexion'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Professeur'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'professeur@ump.ac.ma',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'motdepasse');
+    await tester.tap(find.text('SE CONNECTER'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Espace professeur'), findsOneWidget);
+    expect(find.text('Bienvenue dans votre espace enseignant'), findsOneWidget);
+    expect(find.text('Mes services'), findsNothing);
+  });
 }

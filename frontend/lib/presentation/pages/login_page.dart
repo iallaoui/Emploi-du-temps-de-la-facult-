@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../widgets/ump_logo.dart';
 
+enum LoginRole { student, professor }
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -14,6 +16,7 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  LoginRole _selectedRole = LoginRole.student;
 
   @override
   void dispose() {
@@ -25,7 +28,10 @@ class _LoginPageState extends State<LoginPage> {
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    Navigator.of(context).pushReplacementNamed('/dashboard');
+    final destination = _selectedRole == LoginRole.student
+        ? '/dashboard'
+        : '/professor-dashboard';
+    Navigator.of(context).pushReplacementNamed(destination);
   }
 
   @override
@@ -63,6 +69,8 @@ class _LoginPageState extends State<LoginPage> {
       formKey: _formKey,
       emailController: _emailController,
       passwordController: _passwordController,
+      selectedRole: _selectedRole,
+      onRoleChanged: (role) => setState(() => _selectedRole = role),
       obscurePassword: _obscurePassword,
       onTogglePassword: () =>
           setState(() => _obscurePassword = !_obscurePassword),
@@ -137,6 +145,8 @@ class _LoginPanel extends StatelessWidget {
     required this.formKey,
     required this.emailController,
     required this.passwordController,
+    required this.selectedRole,
+    required this.onRoleChanged,
     required this.obscurePassword,
     required this.onTogglePassword,
     required this.onSubmit,
@@ -145,6 +155,8 @@ class _LoginPanel extends StatelessWidget {
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
   final TextEditingController passwordController;
+  final LoginRole selectedRole;
+  final ValueChanged<LoginRole> onRoleChanged;
   final bool obscurePassword;
   final VoidCallback onTogglePassword;
   final VoidCallback onSubmit;
@@ -186,7 +198,32 @@ class _LoginPanel extends StatelessWidget {
                   'Accédez à votre emploi du temps',
                   style: TextStyle(color: Color(0xFFD6C7BE), fontSize: 14),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 24),
+                SegmentedButton<LoginRole>(
+                  segments: const [
+                    ButtonSegment(
+                      value: LoginRole.student,
+                      label: Text('Étudiant'),
+                      icon: Icon(Icons.school_outlined),
+                    ),
+                    ButtonSegment(
+                      value: LoginRole.professor,
+                      label: Text('Professeur'),
+                      icon: Icon(Icons.cast_for_education_outlined),
+                    ),
+                  ],
+                  selected: {selectedRole},
+                  onSelectionChanged: (roles) => onRoleChanged(roles.first),
+                  style: SegmentedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    selectedForegroundColor: Colors.white,
+                    selectedBackgroundColor: UmpCampusColors.accentOrange,
+                    side: const BorderSide(
+                      color: UmpCampusColors.darkBrownBorder,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
                 const _FieldLabel('EMAIL OU IDENTIFIANT'),
                 const SizedBox(height: 8),
                 TextFormField(
