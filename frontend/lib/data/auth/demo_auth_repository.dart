@@ -55,7 +55,7 @@ class DemoAuthRepository {
       if (number == null ||
           number < 1 ||
           number > 13 ||
-          password != 'ProfDemo$number!')
+          password != 'ProfDemo${number.toString().padLeft(2, '0')}!')
         return null;
       accountId = 'demo-prof-$number';
     } else {
