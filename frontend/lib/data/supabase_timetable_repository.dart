@@ -2,6 +2,64 @@ import 'supabase_client.dart';
 import '../domain/entities/weekly_timetable.dart';
 
 class SupabaseTimetableRepository {
+  Future<
+    ({
+      List<TeachingAssignment> assignments,
+      Map<String, List<String>> groupsByProgram,
+      List<CampusRoom> rooms,
+    })
+  >
+  generatorData() async {
+    final assignmentRows = await supabase
+        .from('module_teaching_assignments')
+        .select(
+          'program_code, semester_number, module_code, professor_code, semester_modules!inner(title, lectures_per_week, tutorials_per_week, practicals_per_week)',
+        );
+    final studentRows = await supabase
+        .from('demo_students')
+        .select('program_code, group_code');
+    final roomRows = await supabase.from('rooms').select('code, kind');
+
+    final groups = <String, Set<String>>{};
+    for (final row in studentRows) {
+      (groups[row['program_code'] as String] ??= <String>{}).add(
+        row['group_code'] as String,
+      );
+    }
+    final assignments = <TeachingAssignment>[];
+    for (final row in assignmentRows) {
+      final module = row['semester_modules'] as Map<String, dynamic>;
+      final sessions = <SessionKind>[];
+      for (var i = 0; i < (module['lectures_per_week'] as num).toInt(); i++) {
+        sessions.add(SessionKind.lecture);
+      }
+      for (var i = 0; i < (module['tutorials_per_week'] as num).toInt(); i++) {
+        sessions.add(SessionKind.tutorial);
+      }
+      for (var i = 0; i < (module['practicals_per_week'] as num).toInt(); i++) {
+        sessions.add(SessionKind.practical);
+      }
+      assignments.add((
+        program: row['program_code'] as String,
+        semester: (row['semester_number'] as num).toInt(),
+        moduleCode: row['module_code'] as String,
+        moduleTitle: module['title'] as String,
+        teacherId: row['professor_code'] as String,
+        sessions: sessions,
+      ));
+    }
+    return (
+      assignments: assignments,
+      groupsByProgram: {
+        for (final entry in groups.entries) entry.key: entry.value.toList(),
+      },
+      rooms: [
+        for (final row in roomRows)
+          (code: row['code'] as String, kind: _roomKind(row['kind'] as String)),
+      ],
+    );
+  }
+
   Future<String> createTimetable(
     String name,
     List<ScheduledSession> sessions,
@@ -13,6 +71,7 @@ class SupabaseTimetableRepository {
           'semester_number': scheduled.session.semester,
           'group_code': scheduled.session.group,
           'module_code': scheduled.session.moduleCode,
+          'module_title': scheduled.session.moduleTitle,
           'professor_code': scheduled.session.teacherId,
           'room_code': scheduled.room.code,
           'kind': _kindValue(scheduled.session.kind),
@@ -32,7 +91,7 @@ class SupabaseTimetableRepository {
     final rows = await supabase
         .from('timetable_sessions')
         .select(
-          'id, program_codes, group_code, module_code, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind)',
+          'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind)',
         );
 
     return [for (final row in rows) _mapSession(row)];
@@ -50,6 +109,7 @@ class SupabaseTimetableRepository {
         semester: row['semester_number'] as int,
         group: row['group_code'] as String?,
         moduleCode: row['module_code'] as String,
+        moduleTitle: row['module_title'] as String?,
         teacherId: row['professor_code'] as String?,
         kind: _kind(row['kind'] as String),
       ),

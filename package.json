@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "scripts": {
+    "create-demo-auth-user": "node scripts/create_demo_auth_user.mjs",
+    "create-demo-users": "node scripts/create_demo_auth_users.mjs",
+    "create-demo-teachers": "node scripts/create_demo_auth_teachers.mjs"
+  }
+}

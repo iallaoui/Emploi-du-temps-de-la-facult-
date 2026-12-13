@@ -1,11 +1,10 @@
-import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
 import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
-import 'package:flutter/services.dart';
+import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
 import 'package:flutter/material.dart';
 
-import '../../data/student_group_preferences.dart';
 import '../../data/auth/demo_auth_repository.dart';
 import '../../data/timetable_schedule_service.dart';
+import '../../domain/usecases/generate_timetable.dart';
 import '../../data/supabase_timetable_repository.dart';
 import '../widgets/ump_logo.dart';
 import '../widgets/scheduled_session_card.dart';
@@ -45,8 +44,10 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   String? _errorMessage;
   String? _preferencesError;
   bool _loadingSelection = true;
-  final _studentPreferences = StudentGroupPreferences();
   final _timetableRepository = SupabaseTimetableRepository();
+  List<TeachingAssignment> _assignments = const [];
+  Map<String, List<String>> _groupsByProgram = const {};
+  List<CampusRoom> _rooms = const [];
 
   List<Weekday> get _orderedSelectedDays =>
       Weekday.values.where(_selectedDays.contains).toList();
@@ -54,22 +55,25 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   @override
   void initState() {
     super.initState();
-    _loadSavedSelection();
+    _loadGeneratorData();
   }
 
-  Future<void> _loadSavedSelection() async {
+  Future<void> _loadGeneratorData() async {
     try {
-      final selection = await _studentPreferences.load();
+      final data = await _timetableRepository.generatorData();
       if (!mounted) return;
       setState(() {
-        _selectedProgram = selection.programCode;
-        _selectedGroup = selection.groupCode;
+        _assignments = data.assignments;
+        _groupsByProgram = data.groupsByProgram;
+        _rooms = data.rooms;
         _loadingSelection = false;
       });
-    } on PlatformException {
-      _showPreferencesLoadError();
-    } on MissingPluginException {
-      _showPreferencesLoadError();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingSelection = false;
+        _errorMessage = 'Impossible de charger les données depuis Supabase.';
+      });
     }
   }
 
@@ -86,8 +90,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   List<ScheduledSession> get _visibleSessions {
     final selectedGroupSchedule = (_schedule ?? []).where((scheduled) {
       final session = scheduled.session;
-      return session.programs.contains(_selectedProgram) &&
-          (session.group == null || session.group == _selectedGroup);
+      return true;
     });
 
     return selectedGroupSchedule
@@ -118,7 +121,12 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
       return;
     }
 
-    final result = generateDemoTimetable(days: _orderedSelectedDays);
+    final result = generateTimetable(
+      assignments: _assignments,
+      groupsByProgram: _groupsByProgram,
+      rooms: _rooms,
+      days: _orderedSelectedDays,
+    );
 
     if (result == null || result.isEmpty) {
       setState(() {
@@ -251,7 +259,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
           ),
           SizedBox(height: 8),
           Text(
-            'Choisissez une filière, un groupe et les jours disponibles. '
+            'Le planning global de toutes les filières et semestres est généré. '
             'L’algorithme répartit automatiquement les cours, les salles et '
             'les enseignants sans chevauchement.',
             style: TextStyle(color: UmpCampusColors.textMuted, height: 1.5),
@@ -262,10 +270,6 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   }
 
   Widget _buildControls() {
-    final selectedProgram = MockScolariteDataSource.programs.firstWhere(
-      (program) => program.code == _selectedProgram,
-    );
-
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -285,6 +289,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
             ),
           ),
           const SizedBox(height: 18),
+          /*
           LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < 560;
@@ -336,7 +341,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
                 ],
               );
             },
-          ),
+          ), */
           const SizedBox(height: 20),
           const Text(
             'Jours disponibles',
@@ -379,7 +384,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               ),
               label: Text(
                 _loadingSelection
-                    ? 'Chargement du groupe...'
+                    ? 'Chargement des données...'
                     : 'Générer le planning',
               ),
             ),
@@ -434,7 +439,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${sessions.length} séances · $_selectedGroup',
+                    '${sessions.length} séances · toutes les filières et semestres',
                     style: const TextStyle(color: UmpCampusColors.textMuted),
                   ),
                 ],

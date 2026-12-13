@@ -40,7 +40,7 @@ List<ScheduledSession>? generateTimetable({
           .toList(),
   };
 
-  final sharedLectures = <(String, int, String, int), Set<String>>{};
+  final sharedLectures = <(String, int, String, String?, int), Set<String>>{};
   final requests = <SessionRequest>[];
   for (final assignment in assignments) {
     final groups = groupsByProgram[assignment.program];
@@ -54,6 +54,7 @@ List<ScheduledSession>? generateTimetable({
           assignment.moduleCode,
           assignment.semester,
           assignment.teacherId,
+          assignment.moduleTitle,
           lectureNumber++,
         );
         (sharedLectures[key] ??= {}).add(assignment.program);
@@ -64,6 +65,7 @@ List<ScheduledSession>? generateTimetable({
             semester: assignment.semester,
             group: group,
             moduleCode: assignment.moduleCode,
+            moduleTitle: assignment.moduleTitle,
             teacherId: assignModuleTeacherToGroupSessions
                 ? assignment.teacherId
                 : null,
@@ -73,13 +75,17 @@ List<ScheduledSession>? generateTimetable({
       }
     }
   }
-  for (final MapEntry(key: (module, semester, teacher, _), value: programs)
+  for (final MapEntry(
+        key: (module, semester, teacher, title, _),
+        value: programs,
+      )
       in sharedLectures.entries) {
     requests.add((
       programs: List.unmodifiable(programs),
       semester: semester,
       group: null,
       moduleCode: module,
+      moduleTitle: title,
       teacherId: teacher,
       kind: SessionKind.lecture,
     ));
