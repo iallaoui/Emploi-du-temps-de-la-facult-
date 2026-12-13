@@ -1,6 +1,7 @@
 import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
 import 'package:flutter/material.dart';
+import 'package:table_calendar/table_calendar.dart';
 
 import '../../data/auth/demo_auth_repository.dart';
 import '../../data/timetable_schedule_service.dart';
@@ -50,6 +51,9 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   List<TeachingAssignment> _assignments = const [];
   Map<String, List<String>> _groupsByProgram = const {};
   List<CampusRoom> _rooms = const [];
+  List<Map<String, dynamic>> _pendingChanges = const [];
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDate;
 
   List<Weekday> get _orderedSelectedDays =>
       Weekday.values.where(_selectedDays.contains).toList();
@@ -58,6 +62,14 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   void initState() {
     super.initState();
     _loadGeneratorData();
+    _loadPendingChanges();
+  }
+
+  Future<void> _loadPendingChanges() async {
+    try {
+      final changes = await _timetableRepository.pendingChanges();
+      if (mounted) setState(() => _pendingChanges = changes);
+    } catch (_) {}
   }
 
   Future<void> _loadGeneratorData() async {
@@ -240,6 +252,22 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
         backgroundColor: UmpCampusColors.darkBrown,
         foregroundColor: Colors.white,
         title: const Text('Génération du planning'),
+        actions: [
+          TextButton.icon(
+            onPressed: () async {
+              await DemoAuthRepository.instance.signOut();
+              if (!context.mounted) return;
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                '/login',
+                (route) => false,
+              );
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            icon: const Icon(Icons.logout),
+            label: const Text('Déconnexion'),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -251,6 +279,8 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               children: [
                 _buildIntroduction(),
                 const SizedBox(height: 20),
+                _buildPendingChanges(),
+                const SizedBox(height: 20),
                 const SizedBox(height: 24),
                 _buildResults(),
               ],
@@ -259,6 +289,62 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
         ),
       ),
     );
+  }
+
+  Widget _buildPendingChanges() {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: UmpCampusColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Demandes de changement', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              ),
+              if (_pendingChanges.isNotEmpty)
+                CircleAvatar(radius: 14, child: Text('${_pendingChanges.length}')),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (_pendingChanges.isEmpty)
+            const Text('Aucune demande en attente.', style: TextStyle(color: UmpCampusColors.textMuted))
+          else
+            for (final change in _pendingChanges) _buildPendingChange(change),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPendingChange(Map<String, dynamic> change) {
+    final session = change['timetable_sessions'] as Map<String, dynamic>? ?? const {};
+    final title = session['module_title'] ?? session['module_code'] ?? 'Séance';
+    final scope = change['scope'] == 'permanent' ? 'Définitif' : 'Temporaire';
+    return Card(
+      child: ListTile(
+        title: Text('$title · $scope'),
+        subtitle: Text('Salle proposée: ${change['room_code'] ?? '-'}'),
+        trailing: Wrap(
+          spacing: 4,
+          children: [
+            IconButton(tooltip: 'Refuser', icon: const Icon(Icons.close, color: Colors.red), onPressed: () => _reviewChange(change, false)),
+            IconButton(tooltip: 'Confirmer', icon: const Icon(Icons.check, color: Colors.green), onPressed: () => _reviewChange(change, true)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _reviewChange(Map<String, dynamic> change, bool approve) async {
+    await _timetableRepository.reviewChange(change['id'] as String, approve);
+    await _loadPendingChanges();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(approve ? 'Changement confirmé.' : 'Changement refusé.')));
   }
 
   Widget _buildIntroduction() {
@@ -539,6 +625,27 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          TableCalendar<ScheduledSession>(
+            firstDay: DateTime.utc(2020, 1, 1),
+            lastDay: DateTime.utc(2035, 12, 31),
+            focusedDay: _focusedDay,
+            selectedDayPredicate: (day) => _selectedDate != null && isSameDay(_selectedDate, day),
+            eventLoader: (day) => _visibleSessionsForDate(day),
+            onDaySelected: (day, focused) {
+              setState(() {
+                _selectedDate = day;
+                _focusedDay = focused;
+                _weeklyView = false;
+                if (day.weekday <= DateTime.friday) _selectedDay = Weekday.values[day.weekday - 1];
+              });
+            },
+            onPageChanged: (day) => _focusedDay = day,
+            calendarFormat: CalendarFormat.month,
+            startingDayOfWeek: StartingDayOfWeek.monday,
+            headerStyle: const HeaderStyle(formatButtonVisible: false, titleCentered: true),
+            calendarStyle: const CalendarStyle(markerDecoration: BoxDecoration(color: UmpCampusColors.accentOrange, shape: BoxShape.circle)),
+          ),
           if (!_weeklyView) ...[
             const SizedBox(height: 16),
             DropdownButtonFormField<Weekday>(
@@ -610,6 +717,12 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
         ],
       ),
     );
+  }
+
+  List<ScheduledSession> _visibleSessionsForDate(DateTime day) {
+    if (day.weekday > DateTime.friday) return const [];
+    final weekday = Weekday.values[day.weekday - 1];
+    return _visibleSessions.where((session) => session.day == weekday).toList();
   }
 
   Widget _buildSessionFilterChip(String label, _SessionFilter filter) {

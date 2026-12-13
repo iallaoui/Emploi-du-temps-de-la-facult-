@@ -1,8 +1,12 @@
 import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
 import 'package:emploi_du_temps_frontend/data/auth/demo_auth_repository.dart';
 import 'package:emploi_du_temps_frontend/data/supabase_timetable_repository.dart';
+import 'package:emploi_du_temps_frontend/data/supabase_client.dart';
+import 'package:emploi_du_temps_frontend/data/academic_calendar.dart';
 import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 import 'package:flutter/material.dart';
+import 'package:table_calendar/table_calendar.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../widgets/scheduled_session_card.dart';
 import '../widgets/ump_logo.dart';
@@ -38,6 +42,9 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
       MockScolariteDataSource.assignments.first.teacherId;
   Weekday _selectedDay = Weekday.monday;
   bool _weeklyView = true;
+  RealtimeChannel? _timetableChannel;
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDate;
 
   @override
   void initState() {
@@ -47,6 +54,21 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
       _selectedTeacherId = profile!.accountId;
     }
     _loadSchedule();
+    _timetableChannel = supabase
+        .channel('professor-timetable-live')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'timetable_sessions',
+          callback: (_) => _loadSchedule(),
+        )
+        .subscribe();
+  }
+
+  @override
+  void dispose() {
+    if (_timetableChannel != null) supabase.removeChannel(_timetableChannel!);
+    super.dispose();
   }
 
   Future<void> _loadSchedule() async {
@@ -72,6 +94,10 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
 
   List<ScheduledSession> get _sessions => (_schedule ?? []).where((scheduled) {
     return scheduled.session.teacherId == _selectedTeacherId &&
+        AcademicCalendar.semesterIsActive(
+          scheduled.session.semester,
+          DateTime.now(),
+        ) &&
         (_weeklyView || scheduled.day == _selectedDay);
   }).toList();
 
@@ -249,15 +275,30 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
       ),
     );
     if (changed != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            changed == 'weekly'
-                ? 'Demande temporaire envoyée au gestionnaire.'
-                : 'Demande définitive envoyée au gestionnaire.',
+      try {
+        await _timetableRepository.requestSessionChange(
+          session: scheduled,
+          scope: changed,
+          day: selectedDay,
+          hours: selectedHours,
+          roomCode: selectedRoom.code,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              changed == 'weekly'
+                  ? 'Demande temporaire envoyée.'
+                  : 'Demande définitive envoyée à l’administration pour confirmation.',
+            ),
           ),
-        ),
-      );
+        );
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible d’envoyer la demande.')),
+        );
+      }
     }
   }
 
@@ -417,6 +458,27 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          TableCalendar<ScheduledSession>(
+            firstDay: DateTime.utc(2020, 1, 1),
+            lastDay: DateTime.utc(2035, 12, 31),
+            focusedDay: _focusedDay,
+            selectedDayPredicate: (day) => _selectedDate != null && isSameDay(_selectedDate, day),
+            eventLoader: (day) => _sessionsForDate(day),
+            onDaySelected: (day, focused) {
+              setState(() {
+                _selectedDate = day;
+                _focusedDay = focused;
+                _weeklyView = false;
+                if (day.weekday <= DateTime.friday) _selectedDay = Weekday.values[day.weekday - 1];
+              });
+            },
+            onPageChanged: (day) => _focusedDay = day,
+            calendarFormat: CalendarFormat.month,
+            startingDayOfWeek: StartingDayOfWeek.monday,
+            headerStyle: const HeaderStyle(formatButtonVisible: false, titleCentered: true),
+            calendarStyle: const CalendarStyle(markerDecoration: BoxDecoration(color: UmpCampusColors.accentOrange, shape: BoxShape.circle)),
+          ),
           if (!_weeklyView) ...[
             const SizedBox(height: 16),
             DropdownButtonFormField<Weekday>(
@@ -477,6 +539,12 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
         ],
       ),
     );
+  }
+
+  List<ScheduledSession> _sessionsForDate(DateTime day) {
+    if (day.weekday > DateTime.friday) return const [];
+    final weekday = Weekday.values[day.weekday - 1];
+    return _sessions.where((session) => session.day == weekday).toList();
   }
 
   Widget _buildEmptyState(String message) {

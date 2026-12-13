@@ -152,6 +152,7 @@ List<ScheduledSession>? generateTimetable({
         if (teacher != null) slot.teachers.add(teacher);
         slot.rooms.add(room.code);
         schedule.add((
+          id: null,
           session: request,
           room: room,
           day: slot.day,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/ump_logo.dart';
+import '../../data/auth/demo_auth_repository.dart';
 
 class CampusDashboardPage extends StatefulWidget {
   const CampusDashboardPage({super.key});
@@ -64,7 +65,14 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
             if (!isWide) Navigator.of(context).pop();
             _openSection(label, showMessage: label != 'Aperçu');
           },
-          onLogout: () => Navigator.of(context).pushReplacementNamed('/login'),
+          onLogout: () async {
+            await DemoAuthRepository.instance.signOut();
+            if (!context.mounted) return;
+            Navigator.of(context).pushNamedAndRemoveUntil(
+              '/login',
+              (route) => false,
+            );
+          },
         );
 
         return Scaffold(

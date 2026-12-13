@@ -26,6 +26,7 @@ typedef SessionRequest = ({
 });
 
 typedef ScheduledSession = ({
+  String? id,
   SessionRequest session,
   CampusRoom room,
   Weekday day,
