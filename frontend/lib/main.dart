@@ -13,11 +13,17 @@ import 'data/auth/demo_auth_repository.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeSupabase();
-  runApp(const FrontendApp());
+  // Restore the Main Service identity before Flutter chooses the first route.
+  // This prevents a browser refresh from briefly/incorrectly sending an
+  // already authenticated user back to the login page.
+  final profile = await DemoAuthRepository.instance.restoreSession();
+  runApp(FrontendApp(initialProfile: profile));
 }
 
 class FrontendApp extends StatelessWidget {
-  const FrontendApp({super.key});
+  const FrontendApp({super.key, this.initialProfile});
+
+  final DemoAuthProfile? initialProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -29,11 +35,18 @@ class FrontendApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF32170C)),
       ),
       // Main Service entry point: every user starts through the identity gate.
-      initialRoute: '/login',
+      initialRoute: _initialRoute(initialProfile),
       routes: {'/login': (_) => const LoginPage()},
       onGenerateRoute: _guardedRoute,
     );
   }
+
+  static String _initialRoute(DemoAuthProfile? profile) => switch (profile?.role) {
+    DemoRole.student => '/dashboard',
+    DemoRole.professor => '/professor-dashboard',
+    DemoRole.generator => '/generator',
+    null => '/login',
+  };
 }
 
 Route<dynamic>? _guardedRoute(RouteSettings settings) {

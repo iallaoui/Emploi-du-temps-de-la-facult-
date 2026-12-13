@@ -119,11 +119,58 @@ class SupabaseTimetableRepository {
     return [for (final row in rows) _mapSession(row)];
   }
 
+  Future<void> requestSessionChange({
+    required ScheduledSession session,
+    required String scope,
+    required Weekday day,
+    required HourBlock hours,
+    required String roomCode,
+    String reason = '',
+  }) async {
+    final id = session.id;
+    if (id == null) throw StateError('La séance ne possède pas d’identifiant.');
+    await supabase.from('timetable_session_changes').insert({
+      'timetable_session_id': id,
+      'scope': scope,
+      'weekday': day.index + 1,
+      'affected_date': scope == 'weekly'
+          ? _nextDateForWeekday(day).toIso8601String().substring(0, 10)
+          : null,
+      'room_code': roomCode,
+      'starts_at': _timeValue(hours.startHour),
+      'ends_at': _timeValue(hours.endHour),
+      'reason': reason,
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> pendingChanges() async {
+    final rows = await supabase
+        .from('timetable_session_changes')
+        .select('id, timetable_session_id, scope, room_code, starts_at, ends_at, reason, created_at, status, timetable_sessions(module_code, module_title, professor_code, group_code, program_codes, semester_number, weekday)')
+        .eq('status', 'pending')
+        .order('created_at', ascending: false);
+    return [for (final row in rows) Map<String, dynamic>.from(row)];
+  }
+
+  Future<void> reviewChange(String changeId, bool approve) async {
+    await supabase.rpc('review_timetable_change', params: {
+      'p_change_id': changeId,
+      'p_approve': approve,
+    });
+  }
+
+  DateTime _nextDateForWeekday(Weekday weekday) {
+    final now = DateTime.now();
+    final delta = (weekday.index + 1 - now.weekday) % 7;
+    return DateTime(now.year, now.month, now.day + delta);
+  }
+
   ScheduledSession _mapSession(Map<String, dynamic> row) {
     final room = (row['rooms'] as Map<String, dynamic>?) ?? const {};
     final start = _hour(row['starts_at'] as String);
     final end = _hour(row['ends_at'] as String);
     return (
+      id: row['id'] as String?,
       session: (
         programs: [
           for (final code in (row['program_codes'] as List)) code as String,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/ump_logo.dart';
+import '../../data/auth/demo_auth_repository.dart';
 
 class ProfessorDashboardPage extends StatelessWidget {
   const ProfessorDashboardPage({super.key});
@@ -15,8 +16,14 @@ class ProfessorDashboardPage extends StatelessWidget {
         title: const Text('Espace professeur'),
         actions: [
           TextButton.icon(
-            onPressed: () =>
-                Navigator.of(context).pushReplacementNamed('/login'),
+            onPressed: () async {
+              await DemoAuthRepository.instance.signOut();
+              if (!context.mounted) return;
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                '/login',
+                (route) => false,
+              );
+            },
             style: TextButton.styleFrom(foregroundColor: Colors.white),
             icon: const Icon(Icons.logout, size: 18),
             label: const Text('Déconnexion'),

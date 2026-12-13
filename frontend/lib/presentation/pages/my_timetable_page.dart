@@ -2,11 +2,15 @@ import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_so
 import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:table_calendar/table_calendar.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/student_group_preferences.dart';
 import '../../data/auth/demo_auth_repository.dart';
 import '../../data/timetable_schedule_service.dart';
 import '../../data/supabase_timetable_repository.dart';
+import '../../data/supabase_client.dart';
+import '../../data/academic_calendar.dart';
 import '../widgets/scheduled_session_card.dart';
 import '../widgets/ump_logo.dart';
 
@@ -40,12 +44,15 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
   String _selectedGroup = MockScolariteDataSource.programs.first.groups.first;
   int _selectedSemester = 1;
   Weekday _selectedDay = Weekday.monday;
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDate;
   bool _weeklyView = true;
   bool _showNoSessionsToday = false;
   bool _isLoading = true;
   List<ScheduledSession>? _schedule;
   String? _errorMessage;
   String? _preferencesError;
+  RealtimeChannel? _timetableChannel;
 
   @override
   void initState() {
@@ -57,6 +64,21 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
       _selectedSemester = profile.semester ?? 1;
     }
     _loadTimetable();
+    _timetableChannel = supabase
+        .channel('student-timetable-live')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'timetable_sessions',
+          callback: (_) => _loadTimetable(),
+        )
+        .subscribe();
+  }
+
+  @override
+  void dispose() {
+    if (_timetableChannel != null) supabase.removeChannel(_timetableChannel!);
+    super.dispose();
   }
 
   Future<void> _loadTimetable() async {
@@ -101,6 +123,9 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
 
   List<ScheduledSession> get _sessions {
     if (_showNoSessionsToday) return [];
+    if (!AcademicCalendar.semesterIsActive(_selectedSemester, DateTime.now())) {
+      return [];
+    }
     return (_schedule ?? []).where((scheduled) {
       final session = scheduled.session;
       final matchesGroup =
@@ -181,6 +206,14 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
               Text(
                 'Filière $_selectedProgram · Semestre S$_selectedSemester',
                 style: const TextStyle(color: UmpCampusColors.textMuted),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                AcademicCalendar.labelFor(DateTime.now()),
+                style: const TextStyle(
+                  color: UmpCampusColors.accentTeal,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -269,6 +302,48 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
               onChanged: _selectDay,
             ),
           ],
+          const SizedBox(height: 16),
+          TableCalendar<ScheduledSession>(
+            firstDay: DateTime.utc(2020, 1, 1),
+            lastDay: DateTime.utc(2035, 12, 31),
+            focusedDay: _focusedDay,
+            selectedDayPredicate: (day) =>
+                _selectedDate != null && isSameDay(_selectedDate, day),
+            eventLoader: (day) => _calendarSessions(day),
+            calendarFormat: CalendarFormat.month,
+            startingDayOfWeek: StartingDayOfWeek.monday,
+            onDaySelected: (selectedDay, focusedDay) {
+              final weekday = selectedDay.weekday;
+              setState(() {
+                _selectedDate = selectedDay;
+                _focusedDay = focusedDay;
+                _weeklyView = false;
+                _showNoSessionsToday = weekday > DateTime.friday;
+                if (!_showNoSessionsToday) {
+                  _selectedDay = Weekday.values[weekday - DateTime.monday];
+                }
+              });
+            },
+            onPageChanged: (focusedDay) => _focusedDay = focusedDay,
+            calendarStyle: CalendarStyle(
+              selectedDecoration: const BoxDecoration(
+                color: UmpCampusColors.darkBrown,
+                shape: BoxShape.circle,
+              ),
+              todayDecoration: BoxDecoration(
+                color: UmpCampusColors.accentOrange.withValues(alpha: 0.45),
+                shape: BoxShape.circle,
+              ),
+              markerDecoration: const BoxDecoration(
+                color: UmpCampusColors.accentOrange,
+                shape: BoxShape.circle,
+              ),
+            ),
+            headerStyle: const HeaderStyle(
+              formatButtonVisible: false,
+              titleCentered: true,
+            ),
+          ),
           const SizedBox(height: 18),
           if (sessions.isEmpty)
             Padding(
@@ -305,6 +380,18 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
         ],
       ),
     );
+  }
+
+  List<ScheduledSession> _calendarSessions(DateTime day) {
+    if (day.weekday > DateTime.friday) return const [];
+    final weekday = Weekday.values[day.weekday - DateTime.monday];
+    return (_schedule ?? []).where((scheduled) {
+      final session = scheduled.session;
+      return scheduled.day == weekday &&
+          session.programs.contains(_selectedProgram) &&
+          session.semester == _selectedSemester &&
+          (session.group == null || session.group == _selectedGroup);
+    }).toList();
   }
 
   void _showToday() {

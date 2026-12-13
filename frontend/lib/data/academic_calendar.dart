@@ -14,4 +14,12 @@ abstract final class AcademicCalendar {
     AcademicPeriod.spring => 'Semestres pairs : S2 · S4 · S6',
     AcademicPeriod.summerExams => 'Examens et vacances',
   };
+
+  static bool semesterIsActive(int semester, DateTime date) {
+    return switch (periodFor(date)) {
+      AcademicPeriod.autumn => semester.isOdd,
+      AcademicPeriod.spring => semester.isEven,
+      AcademicPeriod.exams || AcademicPeriod.summerExams => false,
+    };
+  }
 }
