@@ -23,11 +23,6 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
       description: 'Changements de salle et avis de scolarité',
       icon: Icons.campaign_outlined,
     ),
-    _ServiceItem(
-      title: 'Filière & Groupe',
-      description: 'Choisir votre filière et groupe pour le planning',
-      icon: Icons.tune,
-    ),
   ];
 
   void _selectItem(String label, {bool showMessage = true}) {
@@ -46,7 +41,6 @@ class _CampusDashboardPageState extends State<CampusDashboardPage> {
     final route = switch (label) {
       'Emploi du temps' => '/my-timetable',
       'Annonces' => '/announcements',
-      'Filière & Groupe' => '/student-settings',
       _ => null,
     };
 
@@ -235,12 +229,6 @@ class _CampusSidebar extends StatelessWidget {
                     label: 'Annonces',
                     isActive: activeNav == 'Annonces',
                     onTap: () => onSelectNav('Annonces'),
-                  ),
-                  _SidebarNavItem(
-                    icon: Icons.tune,
-                    label: 'Filière & Groupe',
-                    isActive: activeNav == 'Filière & Groupe',
-                    onTap: () => onSelectNav('Filière & Groupe'),
                   ),
                 ],
               ),

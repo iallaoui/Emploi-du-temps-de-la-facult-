@@ -1,6 +1,6 @@
 import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
 import 'package:emploi_du_temps_frontend/data/auth/demo_auth_repository.dart';
-import 'package:emploi_du_temps_frontend/data/timetable_schedule_service.dart';
+import 'package:emploi_du_temps_frontend/data/supabase_timetable_repository.dart';
 import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 import 'package:flutter/material.dart';
 
@@ -31,7 +31,9 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
     Weekday.friday,
   ];
 
-  final List<ScheduledSession>? _schedule = generateDemoTimetable();
+  final _timetableRepository = SupabaseTimetableRepository();
+  List<ScheduledSession>? _schedule;
+  bool _loading = true;
   String _selectedTeacherId =
       MockScolariteDataSource.assignments.first.teacherId;
   Weekday _selectedDay = Weekday.monday;
@@ -43,6 +45,24 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
     final profile = DemoAuthRepository.instance.currentProfile;
     if (profile?.isProfessor == true) {
       _selectedTeacherId = profile!.accountId;
+    }
+    _loadSchedule();
+  }
+
+  Future<void> _loadSchedule() async {
+    try {
+      final schedule = await _timetableRepository.sessions();
+      if (!mounted) return;
+      setState(() {
+        _schedule = schedule;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _schedule = const [];
+        _loading = false;
+      });
     }
   }
 
@@ -281,7 +301,9 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
               children: [
                 _buildHeader(),
                 const SizedBox(height: 18),
-                if (_schedule == null)
+                if (_loading)
+                  const Center(child: CircularProgressIndicator())
+                else if (_schedule == null)
                   _buildEmptyState('Impossible de générer les séances.')
                 else
                   _buildAgenda(),

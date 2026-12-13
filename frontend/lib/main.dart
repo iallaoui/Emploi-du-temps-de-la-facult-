@@ -6,9 +6,9 @@ import 'presentation/pages/login_page.dart';
 import 'presentation/pages/my_timetable_page.dart';
 import 'presentation/pages/professor_agenda_page.dart';
 import 'presentation/pages/professor_dashboard_page.dart';
-import 'presentation/pages/student_group_settings_page.dart';
 import 'presentation/pages/timetable_generator_page.dart';
 import 'data/supabase_client.dart';
+import 'data/auth/demo_auth_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,17 +30,27 @@ class FrontendApp extends StatelessWidget {
       ),
       // Main Service entry point: every user starts through the identity gate.
       initialRoute: '/login',
-      routes: {
-        '/': (_) => const CampusDashboardPage(),
-        '/dashboard': (_) => const CampusDashboardPage(),
-        '/professor-dashboard': (_) => const ProfessorDashboardPage(),
-        '/professor-agenda': (_) => const ProfessorAgendaPage(),
-        '/login': (_) => const LoginPage(),
-        '/generator': (_) => const TimetableGeneratorPage(),
-        '/my-timetable': (_) => const MyTimetablePage(),
-        '/announcements': (_) => const AnnouncementsPage(),
-        '/student-settings': (_) => const StudentGroupSettingsPage(),
-      },
+      routes: {'/login': (_) => const LoginPage()},
+      onGenerateRoute: _guardedRoute,
     );
   }
+}
+
+Route<dynamic>? _guardedRoute(RouteSettings settings) {
+  final profile = DemoAuthRepository.instance.currentProfile;
+  final path = settings.name ?? '/login';
+  final page = switch (path) {
+    '/' ||
+    '/dashboard' when profile?.isStudent == true => const CampusDashboardPage(),
+    '/professor-dashboard' when profile?.isProfessor == true =>
+      const ProfessorDashboardPage(),
+    '/professor-agenda' when profile?.isProfessor == true =>
+      const ProfessorAgendaPage(),
+    '/generator' when profile?.isGenerator == true =>
+      const TimetableGeneratorPage(),
+    '/my-timetable' when profile?.isStudent == true => const MyTimetablePage(),
+    '/announcements' when profile != null => const AnnouncementsPage(),
+    _ => const LoginPage(),
+  };
+  return MaterialPageRoute(builder: (_) => page, settings: settings);
 }

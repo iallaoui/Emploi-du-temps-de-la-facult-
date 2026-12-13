@@ -17,9 +17,7 @@ class ScheduledSessionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = scheduled.session;
-    final module =
-        MockScolariteDataSource.catalog[session.moduleCode]?.title ??
-        session.moduleCode;
+    final module = session.moduleTitle ?? session.moduleCode;
     final teacher = session.teacherId == null
         ? 'Enseignant non attribué'
         : MockScolariteDataSource().profileFor(session.teacherId!)?.name ??
@@ -52,10 +50,7 @@ class ScheduledSessionCard extends StatelessWidget {
               color: kindColor.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              Icons.menu_book_outlined,
-              color: kindColor,
-            ),
+            child: Icon(Icons.menu_book_outlined, color: kindColor),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -71,6 +66,7 @@ class ScheduledSessionCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
+                  '${session.programs.join(' + ')} · S${session.semester} · '
                   '$kind · ${session.group ?? group} · $teacher',
                   style: const TextStyle(
                     color: UmpCampusColors.textMuted,

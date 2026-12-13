@@ -71,6 +71,7 @@ class MockScolariteDataSource {
   static const List<TeachingAssignment> assignments = [
     (
       program: 'INFO',
+      moduleTitle: null,
       semester: 6,
       moduleCode: 'MOB',
       teacherId: 'demo-prof-1',
@@ -82,6 +83,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'INFO',
+      moduleTitle: null,
       semester: 5,
       moduleCode: 'BDD',
       teacherId: 'demo-prof-1',
@@ -89,6 +91,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'INFO',
+      moduleTitle: null,
       semester: 5,
       moduleCode: 'RES',
       teacherId: 'demo-prof-2',
@@ -96,6 +99,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'INFO',
+      moduleTitle: null,
       semester: 3,
       moduleCode: 'ALG',
       teacherId: 'demo-prof-3',
@@ -103,6 +107,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'INFO',
+      moduleTitle: null,
       semester: 4,
       moduleCode: 'SYS',
       teacherId: 'demo-prof-4',
@@ -110,6 +115,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'INFO',
+      moduleTitle: null,
       semester: 1,
       moduleCode: 'STA',
       teacherId: 'demo-prof-5',
@@ -117,6 +123,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'SMA',
+      moduleTitle: null,
       semester: 1,
       moduleCode: 'STA',
       teacherId: 'demo-prof-5',
@@ -124,6 +131,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'SMA',
+      moduleTitle: null,
       semester: 1,
       moduleCode: 'ANA',
       teacherId: 'demo-prof-6',
@@ -131,6 +139,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'SMA',
+      moduleTitle: null,
       semester: 2,
       moduleCode: 'ALB',
       teacherId: 'demo-prof-7',
@@ -138,6 +147,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'SMA',
+      moduleTitle: null,
       semester: 3,
       moduleCode: 'PRO',
       teacherId: 'demo-prof-8',
@@ -145,6 +155,7 @@ class MockScolariteDataSource {
     ),
     (
       program: 'SMA',
+      moduleTitle: null,
       semester: 4,
       moduleCode: 'NUM',
       teacherId: 'demo-prof-9',

@@ -10,6 +10,7 @@ typedef TeachingAssignment = ({
   String program,
   int semester,
   String moduleCode,
+  String? moduleTitle,
   String teacherId,
   List<SessionKind> sessions,
 });
@@ -19,6 +20,7 @@ typedef SessionRequest = ({
   int semester,
   String? group,
   String moduleCode,
+  String? moduleTitle,
   String? teacherId,
   SessionKind kind,
 });
