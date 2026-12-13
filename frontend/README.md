@@ -3,10 +3,11 @@
 Ce dossier contient l'application Flutter partagée par le Web et Android, avec
 les écrans, le domaine et les sources de données. L'application démarre par
 défaut sur le tableau de bord étudiant, avec les données de démonstration.
-l'écran de connexion propose les modes Étudiant et Professeur, avec un accueil
-distinct pour chaque rôle, mais sans authentification réelle. Le générateur
-utilise l'algorithme intégré et ses données
-de démonstration. La page Annonces affiche également des exemples de démonstration.
+L'écran de connexion propose les modes Étudiant et Professeur, avec un accueil
+distinct pour chaque rôle, mais sans authentification réelle. L'espace
+professeur inclut un agenda filtrable par enseignant, basé sur les données de
+démonstration. Le générateur utilise l'algorithme intégré et ses données de
+démonstration. La page Annonces affiche également des exemples.
 La page « Filière & Groupe » mémorise le groupe choisi dans le navigateur et le
 précharge dans le planning, le générateur et les annonces. « Mon planning »
 permet de consulter les séances par semaine ou par journée, avec un raccourci

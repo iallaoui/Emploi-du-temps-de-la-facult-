@@ -78,6 +78,19 @@ class ProfessorDashboardPage extends StatelessWidget {
                         SizedBox(
                           width: cardWidth,
                           child: _ProfessorServiceCard(
+                            title: 'Mon agenda',
+                            description:
+                                'Consulter les cours, TD et TP qui vous sont '
+                                'attribués.',
+                            icon: Icons.calendar_month_outlined,
+                            onTap: () => Navigator.of(
+                              context,
+                            ).pushNamed('/professor-agenda'),
+                          ),
+                        ),
+                        SizedBox(
+                          width: cardWidth,
+                          child: _ProfessorServiceCard(
                             title: 'Générateur de planning',
                             description:
                                 'Préparer un emploi du temps sans conflits '

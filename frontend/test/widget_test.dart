@@ -249,4 +249,39 @@ void main() {
     expect(find.text('Bienvenue dans votre espace enseignant'), findsOneWidget);
     expect(find.text('Mes services'), findsNothing);
   });
+
+  testWidgets('consulte et filtre les séances par professeur', (tester) async {
+    tester.view.physicalSize = const Size(1366, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FrontendApp());
+    await tester.tap(find.text('Déconnexion'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Professeur'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'professeur@ump.ac.ma',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'motdepasse');
+    await tester.tap(find.text('SE CONNECTER'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mon agenda'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mon agenda professeur'), findsOneWidget);
+    expect(find.text('Développement mobile'), findsWidgets);
+    expect(find.text('Bases de données'), findsWidgets);
+    expect(find.text('Réseaux'), findsNothing);
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Professeur démo 2').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Réseaux'), findsWidgets);
+    expect(find.text('Bases de données'), findsNothing);
+  });
 }
