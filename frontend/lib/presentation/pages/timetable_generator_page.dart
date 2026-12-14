@@ -680,7 +680,10 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               setState(() {
                 _selectedDate = day;
                 _focusedDay = focused;
-                _filterSemester = _defaultSemesterFor(day);
+                if (_filterSemester == null ||
+                    !AcademicCalendar.semesterIsActive(_filterSemester!, day)) {
+                  _filterSemester = _defaultSemesterFor(day);
+                }
                 _weeklyView = false;
                 if (day.weekday <= DateTime.friday) _selectedDay = Weekday.values[day.weekday - 1];
               });
@@ -689,13 +692,23 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               setState(() {
                 _focusedDay = day;
                 _selectedDate = null;
-                _filterSemester = _defaultSemesterFor(day);
+                if (_filterSemester == null ||
+                    !AcademicCalendar.semesterIsActive(_filterSemester!, day)) {
+                  _filterSemester = _defaultSemesterFor(day);
+                }
               });
             },
             calendarFormat: _weeklyView ? CalendarFormat.week : CalendarFormat.month,
             startingDayOfWeek: StartingDayOfWeek.monday,
+            rowHeight: 42,
+            daysOfWeekHeight: 24,
+            sixWeekMonthsEnforced: false,
             headerStyle: const HeaderStyle(formatButtonVisible: false, titleCentered: true),
-            calendarStyle: const CalendarStyle(markerDecoration: BoxDecoration(color: UmpCampusColors.accentOrange, shape: BoxShape.circle)),
+            calendarStyle: const CalendarStyle(
+              defaultTextStyle: TextStyle(color: UmpCampusColors.textPrimary),
+              weekendTextStyle: TextStyle(color: UmpCampusColors.textMuted),
+              markerDecoration: BoxDecoration(color: UmpCampusColors.accentOrange, shape: BoxShape.circle),
+            ),
             ),
           if (!_weeklyView) ...[
             const SizedBox(height: 16),

@@ -307,6 +307,9 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
             eventLoader: (day) => _calendarSessions(day),
             calendarFormat: _weeklyView ? CalendarFormat.week : CalendarFormat.month,
             startingDayOfWeek: StartingDayOfWeek.monday,
+            rowHeight: 42,
+            daysOfWeekHeight: 24,
+            sixWeekMonthsEnforced: false,
             onDaySelected: (selectedDay, focusedDay) {
               final weekday = selectedDay.weekday;
               setState(() {
@@ -328,6 +331,8 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
               });
             },
             calendarStyle: CalendarStyle(
+              defaultTextStyle: const TextStyle(color: UmpCampusColors.textPrimary),
+              weekendTextStyle: const TextStyle(color: UmpCampusColors.textMuted),
               selectedDecoration: const BoxDecoration(
                 color: UmpCampusColors.darkBrown,
                 shape: BoxShape.circle,

@@ -477,8 +477,15 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
             onPageChanged: (day) => _focusedDay = day,
             calendarFormat: _weeklyView ? CalendarFormat.week : CalendarFormat.month,
             startingDayOfWeek: StartingDayOfWeek.monday,
+            rowHeight: 42,
+            daysOfWeekHeight: 24,
+            sixWeekMonthsEnforced: false,
             headerStyle: const HeaderStyle(formatButtonVisible: false, titleCentered: true),
-            calendarStyle: const CalendarStyle(markerDecoration: BoxDecoration(color: UmpCampusColors.accentOrange, shape: BoxShape.circle)),
+            calendarStyle: const CalendarStyle(
+              defaultTextStyle: TextStyle(color: UmpCampusColors.textPrimary),
+              weekendTextStyle: TextStyle(color: UmpCampusColors.textMuted),
+              markerDecoration: BoxDecoration(color: UmpCampusColors.accentOrange, shape: BoxShape.circle),
+            ),
             ),
           if (!_weeklyView) ...[
             const SizedBox(height: 16),
