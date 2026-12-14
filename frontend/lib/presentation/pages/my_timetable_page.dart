@@ -297,10 +297,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
             ),
           ],
           const SizedBox(height: 16),
-          if (_weeklyView)
-            _buildResponsiveWeekCalendar()
-          else
-            TableCalendar<ScheduledSession>(
+          TableCalendar<ScheduledSession>(
             locale: 'fr_FR',
             firstDay: AcademicCalendar.schoolYearStart(DateTime.now()),
             lastDay: AcademicCalendar.schoolYearEnd(DateTime.now()),

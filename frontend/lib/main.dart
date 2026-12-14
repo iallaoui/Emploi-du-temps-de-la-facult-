@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'presentation/pages/announcements_page.dart';
 import 'presentation/pages/campus_dashboard_page.dart';
@@ -13,6 +14,7 @@ import 'data/auth/demo_auth_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('fr_FR');
   await initializeSupabase();
   // Restore the Main Service identity before Flutter chooses the first route.
   // This prevents a browser refresh from briefly/incorrectly sending an
