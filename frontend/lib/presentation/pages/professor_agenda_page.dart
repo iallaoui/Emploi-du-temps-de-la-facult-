@@ -459,7 +459,10 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
             ],
           ),
           const SizedBox(height: 16),
-          TableCalendar<ScheduledSession>(
+          if (_weeklyView)
+            _buildResponsiveWeekCalendar()
+          else
+            TableCalendar<ScheduledSession>(
             locale: 'fr_FR',
             firstDay: AcademicCalendar.schoolYearStart(DateTime.now()),
             lastDay: AcademicCalendar.schoolYearEnd(DateTime.now()),
@@ -479,7 +482,7 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
             startingDayOfWeek: StartingDayOfWeek.monday,
             headerStyle: const HeaderStyle(formatButtonVisible: false, titleCentered: true),
             calendarStyle: const CalendarStyle(markerDecoration: BoxDecoration(color: UmpCampusColors.accentOrange, shape: BoxShape.circle)),
-          ),
+            ),
           if (!_weeklyView) ...[
             const SizedBox(height: 16),
             DropdownButtonFormField<Weekday>(
@@ -547,6 +550,44 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
     final weekday = Weekday.values[day.weekday - 1];
     return _sessions.where((session) => session.day == weekday).toList();
   }
+
+  Widget _buildResponsiveWeekCalendar() {
+    final monday = _focusedDay.subtract(Duration(days: _focusedDay.weekday - 1));
+    return SizedBox(
+      height: 78,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: 7,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final date = monday.add(Duration(days: index));
+          final sessions = _sessionsForDate(date);
+          final selected = _selectedDate != null && isSameDay(_selectedDate, date);
+          return InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() {
+              _selectedDate = date;
+              _focusedDay = date;
+              _weeklyView = false;
+              if (date.weekday <= DateTime.saturday) _selectedDay = Weekday.values[date.weekday - 1];
+            }),
+            child: Container(
+              width: 66,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(color: selected ? UmpCampusColors.darkBrown : UmpCampusColors.iconBadgeBg, borderRadius: BorderRadius.circular(12)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(_weekdayShort[index], style: TextStyle(color: selected ? Colors.white : UmpCampusColors.textMuted, fontSize: 11)),
+                Text('${date.day}', style: TextStyle(color: selected ? Colors.white : UmpCampusColors.textPrimary, fontWeight: FontWeight.w800)),
+                Text('${sessions.length}', style: TextStyle(color: selected ? Colors.white : UmpCampusColors.accentOrange, fontSize: 10)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static const _weekdayShort = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
   Widget _buildEmptyState(String message) {
     return Padding(
