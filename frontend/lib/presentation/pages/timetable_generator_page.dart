@@ -669,10 +669,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
           const SizedBox(height: 16),
           if (_isGenerating)
             const LinearProgressIndicator(minHeight: 4),
-          if (_weeklyView)
-            _buildResponsiveWeekCalendar()
-          else
-            TableCalendar<ScheduledSession>(
+          TableCalendar<ScheduledSession>(
             locale: 'fr_FR',
             firstDay: AcademicCalendar.schoolYearStart(DateTime.now()),
             lastDay: AcademicCalendar.schoolYearEnd(DateTime.now()),
