@@ -48,6 +48,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   String? _errorMessage;
   String? _preferencesError;
   bool _loadingSelection = true;
+  bool _isGenerating = false;
   final _timetableRepository = SupabaseTimetableRepository();
   List<TeachingAssignment> _assignments = const [];
   Map<String, List<String>> _groupsByProgram = const {};
@@ -154,6 +155,11 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
       return;
     }
 
+    setState(() {
+      _isGenerating = true;
+      _errorMessage = null;
+    });
+
     // Les semestres impairs et pairs ne se déroulent pas pendant la même
     // période universitaire. Les générer ensemble rend le problème beaucoup
     // trop contraint (salles/professeurs/groupes en conflit). On résout donc
@@ -181,6 +187,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
     if (oddSchedule == null || oddSchedule.isEmpty ||
         evenSchedule == null || evenSchedule.isEmpty) {
       setState(() {
+        _isGenerating = false;
         _schedule = null;
         _errorMessage =
             'Impossible de générer un planning complet pour les semestres pairs et impairs.';
@@ -198,6 +205,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
+        _isGenerating = false;
         _schedule = null;
         _errorMessage =
             'Le planning a été généré mais impossible de le sauvegarder dans Supabase.';
@@ -206,6 +214,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
     }
 
     setState(() {
+      _isGenerating = false;
       _schedule = [...oddSchedule, ...evenSchedule];
       _errorMessage = null;
       if (!_selectedDays.contains(_selectedDay)) {
@@ -399,12 +408,14 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
-            onPressed: _loadingSelection ? null : _generateSchedule,
+            onPressed: _loadingSelection || _isGenerating ? null : _generateSchedule,
             icon: Icon(
               _loadingSelection ? Icons.hourglass_top : Icons.auto_awesome,
             ),
             label: Text(
-              _loadingSelection
+              _isGenerating
+                  ? 'Génération en cours...'
+                  : _loadingSelection
                   ? 'Chargement des données...'
                   : 'Générer le planning',
             ),
@@ -566,8 +577,10 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 600;
+              final fields = [
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _filterProgram,
@@ -604,7 +617,11 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
                   onChanged: (value) => setState(() => _filterSemester = value),
                 ),
               ),
-            ],
+              ];
+              return compact
+                  ? Column(children: [fields[0], const SizedBox(height: 12), fields[1]])
+                  : Row(children: fields);
+            },
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -650,6 +667,8 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
             ],
           ),
           const SizedBox(height: 16),
+          if (_isGenerating)
+            const LinearProgressIndicator(minHeight: 4),
           TableCalendar<ScheduledSession>(
             locale: 'fr_FR',
             firstDay: AcademicCalendar.schoolYearStart(DateTime.now()),
