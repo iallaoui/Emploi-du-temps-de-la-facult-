@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth/demo_auth_repository.dart';
 import '../widgets/ump_logo.dart';
@@ -16,26 +16,9 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   String? _error;
+  bool _submitting = false;
 
   static final auth = DemoAuthRepository.instance;
-
-  @override
-  void initState() {
-    super.initState();
-    _restoreSession();
-  }
-
-  Future<void> _restoreSession() async {
-    final profile = await auth.restoreSession();
-    if (!mounted || profile == null) return;
-    Navigator.of(context).pushReplacementNamed(_routeFor(profile));
-  }
-
-  String _routeFor(DemoAuthProfile profile) => switch (profile.role) {
-    DemoRole.student => '/dashboard',
-    DemoRole.professor => '/professor-dashboard',
-    DemoRole.generator => '/generator',
-  };
 
   @override
   void dispose() {
@@ -47,59 +30,192 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final profile = await auth.signIn(
-      identifier: _emailController.text,
-      password: _passwordController.text,
-    );
+    if (_submitting) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    DemoAuthProfile? profile;
+    try {
+      profile = await auth.signIn(
+        identifier: _emailController.text,
+        password: _passwordController.text,
+      );
+    } on Exception {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Connexion au service impossible. Vérifiez votre réseau et réessayez.',
+        );
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+    if (!mounted) return;
     if (profile == null) {
-      setState(() => _error = 'Identifiants ou rôle incorrect.');
+      setState(() => _error = 'Identifiants incorrects ou profil introuvable.');
       return;
     }
-    setState(() => _error = null);
 
-    Navigator.of(context).pushReplacementNamed(_routeFor(profile));
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(profile.homeRoute, (_) => false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final brand = _BrandPanel(compact: !wide);
+    final form = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+      child: SizedBox(width: 380, child: _form()),
+    );
+    final login = Container(
+      color: UmpCampusColors.darkBrown,
+      alignment: Alignment.center,
+      child: wide ? SingleChildScrollView(child: form) : form,
+    );
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 840) {
-            return Row(
+      body: wide
+          ? Row(
               children: [
-                Expanded(flex: 11, child: const _BrandPanel()),
-                Expanded(flex: 9, child: _buildLoginPanel()),
+                Expanded(flex: 11, child: SingleChildScrollView(child: brand)),
+                Expanded(flex: 9, child: login),
               ],
-            );
-          }
-
-          return SingleChildScrollView(
-            child: Column(
-              children: [
-                const SizedBox(
-                  width: double.infinity,
-                  child: _BrandPanel(compact: true),
-                ),
-                SizedBox(width: double.infinity, child: _buildLoginPanel()),
-              ],
+            )
+          : SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [brand, login],
+              ),
             ),
-          );
-        },
-      ),
     );
   }
 
-  Widget _buildLoginPanel() {
-    return _LoginPanel(
-      formKey: _formKey,
-      emailController: _emailController,
-      passwordController: _passwordController,
-      obscurePassword: _obscurePassword,
-      onTogglePassword: () =>
-          setState(() => _obscurePassword = !_obscurePassword),
-      onSubmit: _submit,
-      error: _error,
+  Widget _form() => Form(
+    key: _formKey,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'ESPACE NUMÉRIQUE',
+          style: TextStyle(
+            color: UmpCampusColors.accentTeal,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.4,
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Connexion',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Accédez à votre emploi du temps',
+          style: TextStyle(color: Color(0xFFD6C7BE), fontSize: 14),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+        ],
+        const SizedBox(height: 24),
+        _fieldLabel('EMAIL OU IDENTIFIANT'),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          style: const TextStyle(color: Colors.white),
+          decoration: _inputDecoration(
+            hint: 'vous@ump.ac.ma',
+            prefixIcon: Icons.person_outline,
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Veuillez saisir votre email ou identifiant';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 18),
+        _fieldLabel('MOT DE PASSE'),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: _passwordController,
+          obscureText: _obscurePassword,
+          style: const TextStyle(color: Colors.white),
+          decoration: _inputDecoration(
+            hint: '••••••••',
+            prefixIcon: Icons.lock_outline,
+            suffixIcon: IconButton(
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+              tooltip: _obscurePassword
+                  ? 'Afficher le mot de passe'
+                  : 'Masquer le mot de passe',
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: const Color(0xFFBBA99E),
+                size: 20,
+              ),
+            ),
+          ),
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Veuillez saisir votre mot de passe';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 26),
+        SizedBox(
+          height: 48,
+          child: ElevatedButton.icon(
+            onPressed: _submitting ? null : _submit,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: UmpCampusColors.accentOrange,
+              foregroundColor: Colors.white,
+              shape: const StadiumBorder(),
+              elevation: 0,
+            ),
+            icon: const Icon(Icons.arrow_forward, size: 18),
+            label: const Text('SE CONNECTER'),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  InputDecoration _inputDecoration({
+    required String hint,
+    required IconData prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: color),
+    );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: Color(0xFF9E8A7E), fontSize: 14),
+      filled: true,
+      fillColor: UmpCampusColors.darkBrownSurface,
+      prefixIcon: Icon(prefixIcon, color: const Color(0xFFBBA99E), size: 20),
+      suffixIcon: suffixIcon,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      enabledBorder: border(UmpCampusColors.darkBrownBorder),
+      focusedBorder: border(UmpCampusColors.accentOrange),
+      errorBorder: border(Colors.redAccent),
+      focusedErrorBorder: border(Colors.redAccent),
     );
   }
 }
@@ -165,199 +281,12 @@ class _BrandPanel extends StatelessWidget {
   }
 }
 
-class _LoginPanel extends StatelessWidget {
-  const _LoginPanel({
-    required this.formKey,
-    required this.emailController,
-    required this.passwordController,
-    required this.obscurePassword,
-    required this.onTogglePassword,
-    required this.onSubmit,
-    required this.error,
-  });
-
-  final GlobalKey<FormState> formKey;
-  final TextEditingController emailController;
-  final TextEditingController passwordController;
-  final bool obscurePassword;
-  final VoidCallback onTogglePassword;
-  final VoidCallback onSubmit;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: UmpCampusColors.darkBrown,
-      padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 40),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'ESPACE NUMÉRIQUE',
-                  style: TextStyle(
-                    color: UmpCampusColors.accentTeal,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Connexion',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Accédez à votre emploi du temps',
-                  style: TextStyle(color: Color(0xFFD6C7BE), fontSize: 14),
-                ),
-                const SizedBox(height: 24),
-                if (error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(error!, style: const TextStyle(color: Colors.redAccent)),
-                ],
-                const SizedBox(height: 24),
-                const _FieldLabel('EMAIL OU IDENTIFIANT'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: _inputDecoration(
-                    hint: 'vous@ump.ac.ma',
-                    prefixIcon: Icons.person_outline,
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Veuillez saisir votre email ou identifiant';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 18),
-                const _FieldLabel('MOT DE PASSE'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: passwordController,
-                  obscureText: obscurePassword,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: _inputDecoration(
-                    hint: '••••••••',
-                    prefixIcon: Icons.lock_outline,
-                    suffixIcon: IconButton(
-                      onPressed: onTogglePassword,
-                      tooltip: obscurePassword
-                          ? 'Afficher le mot de passe'
-                          : 'Masquer le mot de passe',
-                      icon: Icon(
-                        obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                        color: const Color(0xFFBBA99E),
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Veuillez saisir votre mot de passe';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 26),
-                SizedBox(
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: onSubmit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: UmpCampusColors.accentOrange,
-                      foregroundColor: Colors.white,
-                      shape: const StadiumBorder(),
-                      elevation: 0,
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'SE CONNECTER',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward, size: 18),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  InputDecoration _inputDecoration({
-    required String hint,
-    required IconData prefixIcon,
-    Widget? suffixIcon,
-  }) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF9E8A7E), fontSize: 14),
-      filled: true,
-      fillColor: UmpCampusColors.darkBrownSurface,
-      prefixIcon: Icon(prefixIcon, color: const Color(0xFFBBA99E), size: 20),
-      suffixIcon: suffixIcon,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: UmpCampusColors.darkBrownBorder),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: UmpCampusColors.accentOrange),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.redAccent),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.redAccent),
-      ),
-    );
-  }
-}
-
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: Color(0xFFD6C7BE),
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.8,
-      ),
-    );
-  }
-}
+Widget _fieldLabel(String text) => Text(
+  text,
+  style: const TextStyle(
+    color: Color(0xFFD6C7BE),
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.8,
+  ),
+);

@@ -1,4 +1,11 @@
-enum SessionKind { lecture, tutorial, practical }
+enum SessionKind {
+  lecture('Cours'),
+  tutorial('TD'),
+  practical('TP');
+
+  const SessionKind(this.label);
+  final String label;
+}
 
 enum RoomKind { amphitheater, classroom, lab, tutorialRoom }
 
@@ -27,10 +34,14 @@ typedef SessionRequest = ({
 
 typedef ScheduledSession = ({
   String? id,
+  String? teacherName,
   SessionRequest session,
   CampusRoom room,
   Weekday day,
   HourBlock hours,
+  DateTime? effectiveDate,
+  bool cancelled,
+  bool temporaryOriginal,
 });
 
 /// A course, TD, or TP always fills one complete two-hour block.

@@ -21,23 +21,21 @@ from (values ('INFO'), ('SMA')) as programs(program_code)
 cross join generate_series(1, 6) as semesters(number)
 on conflict do nothing;
 
--- Student directory supplied by the simulated Main Service.
--- Two groups per program and semester provide fixtures for every study year.
-insert into public.demo_students (
-  id, apogee, email, demo_password, program_code, semester_number, group_code
+-- Même numérotation à chaque installation, deux groupes par filière.
+with students as (
+  select program_code, semester_number, g,
+         row_number() over (order by program_code, semester_number, g) as n
+  from public.program_semesters
+  cross join generate_series(1, 2) as groups(g)
 )
-select
-  md5('demo-student-' || row_number() over (order by p.code, s.semester_number, g.number))::uuid,
-  (26000000 + row_number() over (order by p.code, s.semester_number, g.number))::text,
-  (26000000 + row_number() over (order by p.code, s.semester_number, g.number))::text || '@etudiant.faculte.demo',
-  md5(gen_random_uuid()::text),
-  p.code,
-  s.semester_number,
-  p.code || '-G' || g.number
-from public.programs p
-cross join public.program_semesters s
-cross join generate_series(1, 2) as g(number)
-where s.program_code = p.code
+insert into public.demo_students (
+  id, apogee, email, program_code, semester_number, group_code
+)
+select md5('demo-student-' || n)::uuid,
+       (26000000 + n)::text,
+       (26000000 + n) || '@etudiant.faculte.demo',
+       program_code, semester_number, program_code || '-G' || g
+from students
 on conflict (id) do nothing;
 
 insert into public.semester_modules (
@@ -122,14 +120,17 @@ insert into public.module_teaching_assignments (
   program_code, semester_number, module_code, professor_code
 )
 select program_code, semester_number, module_code,
-  'demo-prof-' || (((row_number() over (order by program_code, semester_number, module_code) - 1) % 13) + 1)
+  'demo-prof-' || (((dense_rank() over (
+    partition by semester_number % 2
+    order by semester_number, module_code
+  ) - 1) % 13) + 1)
 from public.semester_modules
 on conflict do nothing;
 
 insert into public.rooms (code, kind)
 select prefix || '-' || number, kind
 from (values
-  ('AMPHI', 'amphitheater', 3),
+  ('AMPHI', 'amphitheater', 5),
   ('SALLE', 'classroom', 4),
   ('TP', 'lab', 4),
   ('TD', 'tutorialRoom', 4)

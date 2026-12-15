@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import '../widgets/change_review_card.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../data/supabase_timetable_repository.dart';
 import '../widgets/ump_logo.dart';
 
@@ -12,19 +13,37 @@ class _AdminChangesPageState extends State<AdminChangesPage> {
   final repository = SupabaseTimetableRepository();
   List<Map<String, dynamic>> changes = const [];
   bool loading = true;
+  late final VoidCallback _stopWatching;
 
   @override
-  void initState() { super.initState(); _load(); }
-
-  Future<void> _load() async {
-    try { changes = await repository.pendingChanges(); } finally {
-      if (mounted) setState(() => loading = false);
-    }
+  void initState() {
+    super.initState();
+    _load();
+    _stopWatching = repository.watch(
+      'admin-change-requests-live',
+      _load,
+      requestsOnly: true,
+    );
   }
 
-  Future<void> _review(Map<String, dynamic> change, bool approve) async {
-    await repository.reviewChange(change['id'] as String, approve);
-    await _load();
+  @override
+  void dispose() {
+    _stopWatching();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      changes = await repository.pendingChanges();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Chargement des demandes impossible.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   @override
@@ -41,22 +60,14 @@ class _AdminChangesPageState extends State<AdminChangesPage> {
             padding: const EdgeInsets.all(24),
             children: changes.isEmpty
                 ? [const Center(child: Text('Aucune demande en attente.'))]
-                : [for (final change in changes) _card(change)],
+                : [
+                    for (final change in changes)
+                      ChangeReviewCard(
+                        key: ValueKey(change["id"]),
+                        change: change,
+                        onReviewed: _load,
+                      ),
+                  ],
           ),
   );
-
-  Widget _card(Map<String, dynamic> change) {
-    final session = change['timetable_sessions'] as Map<String, dynamic>? ?? const {};
-    final title = session['module_title'] ?? session['module_code'] ?? 'Séance';
-    return Card(
-      child: ListTile(
-        title: Text('$title · ${change['scope'] == 'permanent' ? 'Définitif' : 'Temporaire'}'),
-        subtitle: Text('Salle proposée: ${change['room_code'] ?? '-'}'),
-        trailing: Wrap(children: [
-          IconButton(icon: const Icon(Icons.close, color: Colors.red), onPressed: () => _review(change, false)),
-          IconButton(icon: const Icon(Icons.check, color: Colors.green), onPressed: () => _review(change, true)),
-        ]),
-      ),
-    );
-  }
 }

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'presentation/widgets/student_notifications.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'presentation/pages/announcements_page.dart';
@@ -16,9 +17,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('fr_FR');
   await initializeSupabase();
-  // Restore the Main Service identity before Flutter chooses the first route.
-  // This prevents a browser refresh from briefly/incorrectly sending an
-  // already authenticated user back to the login page.
   final profile = await DemoAuthRepository.instance.restoreSession();
   runApp(FrontendApp(initialProfile: profile));
 }
@@ -37,22 +35,25 @@ class FrontendApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF32170C)),
       ),
-      // Main Service entry point: every user starts through the identity gate.
-      initialRoute: _initialRoute(initialProfile),
-      routes: {'/login': (_) => const LoginPage()},
+      navigatorKey: campusNavigator,
+      initialRoute: initialProfile?.homeRoute ?? '/login',
+      onGenerateInitialRoutes: (route) => [
+        _guardedRoute(RouteSettings(name: route)),
+      ],
       onGenerateRoute: _guardedRoute,
+      builder: (context, child) => ValueListenableBuilder(
+        valueListenable: DemoAuthRepository.instance.profileChanges,
+        child: child,
+        builder: (context, profile, child) => StudentNotifications(
+          account: profile?.isStudent == true ? profile!.accountId : null,
+          child: child!,
+        ),
+      ),
     );
   }
-
-  static String _initialRoute(DemoAuthProfile? profile) => switch (profile?.role) {
-    DemoRole.student => '/dashboard',
-    DemoRole.professor => '/professor-dashboard',
-    DemoRole.generator => '/generator',
-    null => '/login',
-  };
 }
 
-Route<dynamic>? _guardedRoute(RouteSettings settings) {
+Route<dynamic> _guardedRoute(RouteSettings settings) {
   final profile = DemoAuthRepository.instance.currentProfile;
   final path = settings.name ?? '/login';
   final page = switch (path) {
@@ -65,9 +66,10 @@ Route<dynamic>? _guardedRoute(RouteSettings settings) {
     '/generator' when profile?.isGenerator == true =>
       const TimetableGeneratorPage(),
     '/admin/changes' when profile?.isGenerator == true =>
-        const AdminChangesPage(),
+      const AdminChangesPage(),
     '/my-timetable' when profile?.isStudent == true => const MyTimetablePage(),
-    '/announcements' when profile != null => const AnnouncementsPage(),
+    '/announcements' when profile?.isStudent == true =>
+      const AnnouncementsPage(),
     _ => const LoginPage(),
   };
   return MaterialPageRoute(builder: (_) => page, settings: settings);

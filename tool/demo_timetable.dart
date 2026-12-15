@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:emploi_du_temps_frontend/data/datasources/mock_scolarite_data_source.dart';
+import 'mock_scolarite_data_source.dart';
 import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart'
     show ScheduledSession, Weekday;
 import 'package:emploi_du_temps_frontend/domain/usecases/generate_timetable.dart';

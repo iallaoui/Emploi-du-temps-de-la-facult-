@@ -1,9 +1,52 @@
+import 'dart:async';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../domain/usecases/calendar_occurrences.dart';
 import 'supabase_client.dart';
 import '../domain/entities/weekly_timetable.dart';
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'offline_store.dart';
 
 class SupabaseTimetableRepository {
+  /// Un seul rechargement pour les lignes publiées ensemble.
+  void Function() watch(
+    String name,
+    void Function() reload, {
+    bool requestsOnly = false,
+    void Function()? onReconnect,
+  }) {
+    final channel = supabase.channel(name);
+    Timer? timer;
+    var closed = false;
+    void refresh() {
+      if (closed) return;
+      timer?.cancel();
+      timer = Timer(const Duration(milliseconds: 150), reload);
+    }
+
+    for (final table in [
+      'timetable_session_changes',
+      if (!requestsOnly) 'timetable_sessions',
+    ]) {
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: table,
+        callback: (_) => refresh(),
+      );
+    }
+    channel.subscribe((status, _) {
+      if (!closed && status == RealtimeSubscribeStatus.subscribed) {
+        refresh();
+        onReconnect?.call();
+      }
+    });
+    return () {
+      closed = true;
+      timer?.cancel();
+      supabase.removeChannel(channel);
+    };
+  }
+
   Future<
     ({
       List<TeachingAssignment> assignments,
@@ -31,16 +74,17 @@ class SupabaseTimetableRepository {
     final assignments = <TeachingAssignment>[];
     for (final row in assignmentRows) {
       final module = row['semester_modules'] as Map<String, dynamic>;
-      final sessions = <SessionKind>[];
-      for (var i = 0; i < (module['lectures_per_week'] as num).toInt(); i++) {
-        sessions.add(SessionKind.lecture);
-      }
-      for (var i = 0; i < (module['tutorials_per_week'] as num).toInt(); i++) {
-        sessions.add(SessionKind.tutorial);
-      }
-      for (var i = 0; i < (module['practicals_per_week'] as num).toInt(); i++) {
-        sessions.add(SessionKind.practical);
-      }
+      final sessions = [
+        ...List.filled(module['lectures_per_week'] as int, SessionKind.lecture),
+        ...List.filled(
+          module['tutorials_per_week'] as int,
+          SessionKind.tutorial,
+        ),
+        ...List.filled(
+          module['practicals_per_week'] as int,
+          SessionKind.practical,
+        ),
+      ];
       assignments.add((
         program: row['program_code'] as String,
         semester: (row['semester_number'] as num).toInt(),
@@ -62,18 +106,6 @@ class SupabaseTimetableRepository {
     );
   }
 
-  Future<String> createTimetable(
-    String name,
-    List<ScheduledSession> sessions,
-  ) async {
-    final payload = _sessionPayload(sessions);
-    final id = await supabase.rpc(
-      'create_timetable',
-      params: {'p_name': name, 'p_sessions': payload},
-    );
-    return id as String;
-  }
-
   Future<void> replaceGeneratedPlannings({
     required String oddName,
     required List<ScheduledSession> oddSessions,
@@ -91,54 +123,68 @@ class SupabaseTimetableRepository {
     );
   }
 
-  List<Map<String, dynamic>> _sessionPayload(
-    List<ScheduledSession> sessions,
-  ) => [
-    for (final scheduled in sessions)
-      {
-        'program_codes': scheduled.session.programs,
-        'semester_number': scheduled.session.semester,
-        'group_code': scheduled.session.group,
-        'module_code': scheduled.session.moduleCode,
-        'module_title': scheduled.session.moduleTitle,
-        'professor_code': scheduled.session.teacherId,
-        'room_code': scheduled.room.code,
-        'kind': _kindValue(scheduled.session.kind),
-        'weekday': scheduled.day.index + 1,
-        'starts_at': _timeValue(scheduled.hours.startHour),
-        'ends_at': _timeValue(scheduled.hours.endHour),
-      },
-  ];
+  List<Map<String, dynamic>> _sessionPayload(List<ScheduledSession> sessions) =>
+      [
+        for (final scheduled in sessions)
+          {
+            'program_codes': scheduled.session.programs,
+            'semester_number': scheduled.session.semester,
+            'group_code': scheduled.session.group,
+            'module_code': scheduled.session.moduleCode,
+            'module_title': scheduled.session.moduleTitle,
+            'professor_code': scheduled.session.teacherId,
+            'room_code': scheduled.room.code,
+            'kind': _kindValue(scheduled.session.kind),
+            'weekday': scheduled.day.index + 1,
+            'starts_at': _timeValue(scheduled.hours.startHour),
+            'ends_at': _timeValue(scheduled.hours.endHour),
+          },
+      ];
 
   Future<List<ScheduledSession>> sessions() async {
+    final cacheKey = 'calendar_v2_${supabase.auth.currentUser?.id}';
     try {
       final rows = await supabase
           .from('timetable_sessions')
           .select(
-            'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind)',
+            'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind), demo_professors(name)',
           )
-          .not('semester_number', 'is', null);
-      final result = [for (final row in rows) _mapSession(row)];
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('cached_timetable_sessions', jsonEncode(rows));
+          .not('semester_number', 'is', null)
+          .eq('status', 'scheduled');
+      final changes = await supabase
+          .from('timetable_session_changes')
+          .select(
+            'timetable_session_id, original_date, affected_date, room_code, starts_at, ends_at, cancelled',
+          )
+          .eq('scope', 'weekly')
+          .eq('status', 'approved')
+          .order('created_at')
+          .order('id');
+      final result = calendarRows(rows, changes);
+      await OfflineStore.instance.save(cacheKey, [...rows, ...changes]);
       return result;
     } catch (_) {
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString('cached_timetable_sessions');
-      if (cached == null) rethrow;
-      final rows = (jsonDecode(cached) as List)
-          .map((row) => Map<String, dynamic>.from(row as Map))
-          .toList();
-      return [for (final row in rows) _mapSession(row)];
+      final data = await OfflineStore.instance.load(cacheKey);
+      if (data == null) rethrow;
+      // Les anciennes préférences séparaient les séances et les changements.
+      final entries = data
+          .expand((row) => row is List ? row : [row])
+          .cast<Map<String, dynamic>>();
+      return calendarRows(
+        entries.where((r) => r.containsKey('id')).toList(),
+        entries.where((r) => r.containsKey('timetable_session_id')).toList(),
+      );
     }
   }
 
   Future<void> requestSessionChange({
     required ScheduledSession session,
     required String scope,
+    required DateTime originalDate,
     required Weekday day,
     required HourBlock hours,
     required String roomCode,
+    bool cancelled = false,
     String reason = '',
   }) async {
     final id = session.id;
@@ -147,53 +193,74 @@ class SupabaseTimetableRepository {
       'timetable_session_id': id,
       'scope': scope,
       'weekday': day.index + 1,
+      'original_date': scope == 'weekly'
+          ? originalDate.toIso8601String().substring(0, 10)
+          : null,
       'affected_date': scope == 'weekly'
-          ? _nextDateForWeekday(day).toIso8601String().substring(0, 10)
+          ? dateInWeek(originalDate, day).toIso8601String().substring(0, 10)
           : null,
       'room_code': roomCode,
+      'cancelled': cancelled,
       'starts_at': _timeValue(hours.startHour),
       'ends_at': _timeValue(hours.endHour),
       'reason': reason,
     });
   }
 
+  Future<Map<HourBlock, Set<String>>> changeAvailability({
+    required String sessionId,
+    required Weekday day,
+    required DateTime? originalDate,
+  }) async {
+    final rows = await supabase.rpc(
+      'available_change_slots',
+      params: {
+        'p_session': sessionId,
+        'p_weekday': day.index + 1,
+        'p_original': originalDate?.toIso8601String().substring(0, 10),
+      },
+    );
+    final slots = <HourBlock, Set<String>>{};
+    for (final row in rows) {
+      final hours = (
+        startHour: _hour(row['starts_at']),
+        endHour: _hour(row['ends_at']),
+      );
+      (slots[hours] ??= {}).add(row['room_code'] as String);
+    }
+    return {
+      for (final hours in campusHourBlocks)
+        if (slots.containsKey(hours)) hours: slots[hours]!,
+    };
+  }
+
   Future<List<Map<String, dynamic>>> pendingChanges() async {
     final rows = await supabase
         .from('timetable_session_changes')
-        .select('id, timetable_session_id, scope, room_code, starts_at, ends_at, reason, created_at, status, timetable_sessions(module_code, module_title, professor_code, group_code, program_codes, semester_number, weekday)')
+        .select(
+          'id, timetable_session_id, scope, weekday, room_code, starts_at, ends_at, reason, created_at, status, timetable_sessions(module_code, module_title, professor_code, group_code, program_codes, semester_number, weekday)',
+        )
         .eq('status', 'pending')
         .order('created_at', ascending: false);
     return [for (final row in rows) Map<String, dynamic>.from(row)];
   }
 
+  Future<List<Map<String, dynamic>>> myChangeRequests() async {
+    final userId = supabase.auth.currentUser?.id;
+    if (userId == null) return const [];
+    final rows = await supabase
+        .from('timetable_session_changes')
+        .select('id, scope, room_code, status, created_at')
+        .eq('created_by', userId)
+        .order('created_at', ascending: false);
+    return [for (final row in rows) Map<String, dynamic>.from(row)];
+  }
+
   Future<void> reviewChange(String changeId, bool approve) async {
-    await supabase.rpc('review_timetable_change', params: {
-      'p_change_id': changeId,
-      'p_approve': approve,
-    });
-  }
-
-  Future<List<Map<String, dynamic>>> notifications() async {
-    try {
-      final rows = await supabase.from('timetable_notifications').select(
-        'id, scope, title, message, created_at',
-      ).order('created_at', ascending: false);
-      final result = [for (final row in rows) Map<String, dynamic>.from(row)];
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('cached_timetable_notifications', jsonEncode(result));
-      return result;
-    } catch (_) {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString('cached_timetable_notifications');
-      if (raw == null) rethrow;
-      return [for (final row in (jsonDecode(raw) as List)) Map<String, dynamic>.from(row)];
-    }
-  }
-
-  DateTime _nextDateForWeekday(Weekday weekday) {
-    final now = DateTime.now();
-    final delta = (weekday.index + 1 - now.weekday) % 7;
-    return DateTime(now.year, now.month, now.day + delta);
+    await supabase.rpc(
+      'review_timetable_change',
+      params: {'p_change_id': changeId, 'p_approve': approve},
+    );
   }
 
   ScheduledSession _mapSession(Map<String, dynamic> row) {
@@ -219,7 +286,65 @@ class SupabaseTimetableRepository {
       ),
       day: Weekday.values[(row['weekday'] as int) - 1],
       hours: (startHour: start, endHour: end),
+      effectiveDate: null,
+      cancelled: false,
+      teacherName: (row['demo_professors'] as Map?)?['name'] as String?,
+      temporaryOriginal: false,
     );
+  }
+
+  // Permanent approvals already update timetable_sessions in place.
+  List<ScheduledSession> calendarRows(
+    List<Map<String, dynamic>> rows,
+    List<Map<String, dynamic>> changes,
+  ) {
+    final sessions = [for (final row in rows) _mapSession(row)];
+    final byId = {for (final s in sessions) s.id: s};
+    final latest = {
+      for (final row in changes)
+        (row['timetable_session_id'], row['original_date']): row,
+    };
+    for (final change in latest.values) {
+      final base = byId[change['timetable_session_id']];
+      if (base == null) continue;
+      final original = DateTime.parse(change['original_date'] as String);
+      final cancelled = change['cancelled'] == true;
+      sessions.add((
+        id: base.id,
+        teacherName: base.teacherName,
+        session: base.session,
+        room: base.room,
+        day: Weekday.values[original.weekday - 1],
+        hours: base.hours,
+        effectiveDate: original,
+        cancelled: cancelled,
+        temporaryOriginal: !cancelled,
+      ));
+      if (cancelled) continue;
+      final target = DateTime.parse(change['affected_date'] as String);
+      sessions.add((
+        id: base.id,
+        teacherName: base.teacherName,
+        session: base.session,
+        room: (
+          code: change['room_code'] as String? ?? base.room.code,
+          kind: base.room.kind,
+        ),
+        day: Weekday.values[target.weekday - 1],
+        hours: (
+          startHour: change['starts_at'] == null
+              ? base.hours.startHour
+              : _hour(change['starts_at']),
+          endHour: change['ends_at'] == null
+              ? base.hours.endHour
+              : _hour(change['ends_at']),
+        ),
+        effectiveDate: target,
+        cancelled: false,
+        temporaryOriginal: false,
+      ));
+    }
+    return sessions;
   }
 
   int _hour(String value) => int.parse(value.substring(0, 2));
