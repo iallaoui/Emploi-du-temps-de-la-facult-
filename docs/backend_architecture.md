@@ -22,7 +22,11 @@ Une lecture hors ligne reste sur l’appareil. À la prochaine actualisation ou 
 
 ## Mise à jour d’une base existante
 
-Conserver les migrations déjà appliquées. Ne pas réinitialiser la base et ne pas relancer le seed pour une mise à jour. La nouvelle répartition des matières du seed concerne une installation neuve. Le script isole la CLI du fichier JSON Flutter sans déplacer `.env`. Depuis la racine, vérifier les changements avant de les appliquer.
+Une installation neuve applique cinq fichiers dans l’ordre du dossier `supabase/migrations` puis charge le catalogue avec `supabase/seed.sql`. Les fichiers couvrent le schéma, les permissions, la publication, les changements et les notifications.
+
+La base existante conserve ses 39 versions. Utiliser `npm run db:push` depuis la racine pour les mises à jour. Le script détecte le premier numéro historique dans la liste distante et extrait les anciennes migrations du commit `8be1890` dans un dossier temporaire. Il faut un clone Git contenant ce commit. Avec un clone superficiel, exécuter `git fetch --unshallow`. Un appel direct à `supabase db push` sur cette base signale des versions manquantes.
+
+Ajouter les prochaines migrations avec un numéro supérieur à `20261215080000`. Elles seront communes aux deux installations. Le script laisse le fichier Flutter `.env` en place. Une mise à jour ne nécessite ni réinitialisation ni rechargement du seed.
 
 ```bash
 npm run db:check
@@ -46,7 +50,7 @@ dart tool/benchmark_timetable.dart
 flutter build apk --release --dart-define-from-file=.env
 ```
 
-Le contrôle SQL utilise un cluster PostgreSQL éphémère via `pg_virtualenv`, simule les fonctions Auth et charge le seed deux fois. Il vérifie les groupes par année, les salles, les deux périodes de chaque enseignant et la lecture répétée d’une annonce. Le test Flutter utilise deux fichiers SQLite et un serveur simulé. Pour valider Realtime sur le projet déployé, ouvrir le même compte étudiant sur deux appareils, lire une annonce hors ligne sur le premier et contrôler le compteur du second après reconnexion.
+Le contrôle SQL utilise un cluster PostgreSQL éphémère via `pg_virtualenv`, simule les fonctions Auth et charge le seed deux fois. Il vérifie les groupes par année, les salles, les deux périodes de chaque enseignant et la lecture répétée d’une annonce, les changements temporaires et la validation par le gestionnaire. Le test Flutter utilise deux fichiers SQLite et un serveur simulé. Pour valider Realtime sur le projet déployé, ouvrir le même compte étudiant sur deux appareils, lire une annonce hors ligne sur le premier et contrôler le compteur du second après reconnexion.
 
 Le benchmark mesure le calcul Dart seul sur 20 filières, 240 enseignants, 72 salles et 1 440 séances. Il contrôle les conflits par période. Il ne mesure ni les transferts réseau ni le cas le plus défavorable de la recherche par retour arrière.
 

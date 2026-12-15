@@ -15,5 +15,5 @@ pg_virtualenv -o wal_level=logical psql -X -q -v ON_ERROR_STOP=1 -c "
   create function auth.jwt() returns jsonb language sql as 'select null::jsonb';
   create publication supabase_realtime;
 " "${args[@]}" -f supabase/seed.sql -f supabase/seed.sql \
-  -f tool/check_catalog.sql -f tool/check_receipts.sql
-printf '%s migrations vérifiées, deux chargements du catalogue et test de lecture réussis.\n' "$((${#args[@]} / 2))"
+  -f tool/check_catalog.sql -f tool/check_receipts.sql -f tool/check_changes.sql
+printf '%s migrations vérifiées, deux chargements du catalogue et tests de lecture et de changement réussis.\n' "$((${#args[@]} / 2))"
