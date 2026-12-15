@@ -1,22 +1,55 @@
-# Backend Supabase
+# Architecture du planning
 
-Les migrations dans `supabase/migrations/` définissent le catalogue académique
-(filières, semestres, modules, salles) et les profils des professeurs de
-démonstration. `supabase/seed.sql` fournit les données de démarrage. Les
-politiques RLS des migrations autorisent la lecture à partir d'une session
-authentifiée.
+## Trois couches
 
-Les plannings générés sont stockés dans `timetables` et leurs séances dans
-`timetable_sessions`. L’appel `create_timetable(p_name, p_sessions)` enregistre
-le planning et toutes ses séances en une seule transaction. Pour chaque séance,
-envoyer `program_codes`, `module_code`, `room_code`, `kind`, `weekday`
-(1 = lundi, 6 = samedi), `starts_at` et `ends_at`. `group_code` et
-`professor_code` sont facultatifs.
+- **Domain** contient les entités, les contraintes de salles et de groupes, la génération des deux périodes et le calcul des occurrences par date. Ces règles peuvent être testées sans Flutter ni connexion.
+- **Data** interroge Supabase, convertit les lignes reçues, enregistre les instantanés locaux et synchronise les lectures.
+- **Presentation** affiche les écrans et les composants réutilisables. Le gestionnaire délègue l’affichage à `GeneratedPlanning`. Le professeur ouvre `showSessionChangeDialog` depuis son agenda.
 
-Les utilisateurs authentifiés peuvent lire les plannings. Le créateur peut
-déplacer une séance de la grille hebdomadaire, changer sa salle ou l’annuler.
-La modification conserve son identifiant, renseigne `updated_at` et peut être
-suivie avec Supabase Realtime.
+Les filtres et la date sélectionnée appartiennent à leur écran. `setState` suffit pour les mettre à jour sans recréer le reste de l’application. Un `ValueNotifier` expose le profil actif à la racine. La boîte de réception partage un seul abonnement entre les pages étudiantes via `NoticeInbox`. Les données persistantes restent dans les dépôts.
 
-Le frontend utilise encore son catalogue de démonstration et ses préférences
-locales. L’authentification et le raccordement à Supabase restent à brancher.
+## Du catalogue à la consultation
+
+Supabase Auth restaure la session. La fonction `resolve_current_identity` fournit le profil. Le générateur lit les affectations, les groupes et les salles, puis publie les deux périodes via `replace_generated_plannings`. Les filtres du gestionnaire ne limitent pas la génération. Une année contient deux semestres. Un déplacement temporaire utilise les dates d’origine et de destination. Un changement définitif nécessite la décision du gestionnaire.
+
+## Hors connexion et lectures
+
+La première connexion requiert Internet. Après une synchronisation, le profil, le planning, les changements et les annonces sont disponibles dans le cache de ce compte. La déconnexion explicite ferme la session. Les écritures de planning nécessitent le réseau.
+
+Sur Android, `OfflineStore` stocke chaque liste dans une ligne SQLite associée au compte. La mise à jour du cache local est automatique. Les anciennes préférences sont importées à la lecture. Le Web conserve les préférences du navigateur. Le cache applicatif n’enregistre pas les mots de passe.
+
+Une lecture hors ligne reste sur l’appareil. À la prochaine actualisation ou reconnexion Realtime, le dépôt fusionne les lectures locales et distantes et transmet les identifiants visibles manquants à `mark_timetable_notifications_read`. La clé composée du compte et de l’annonce empêche les doublons. La réception d’une lecture met à jour le compteur sans afficher une deuxième alerte.
+
+## Mise à jour d’une base existante
+
+Conserver les migrations déjà appliquées. Ne pas réinitialiser la base et ne pas relancer le seed pour une mise à jour. La nouvelle répartition des matières du seed concerne une installation neuve. Le script isole la CLI du fichier JSON Flutter sans déplacer `.env`. Depuis la racine, vérifier les changements avant de les appliquer.
+
+```bash
+npm run db:check
+npm run db:push -- --dry-run
+npm run db:push
+```
+
+Vérifier le projet et les migrations proposées avant de valider. Les versions du 15 décembre ajoutent les dates des occurrences, les lectures synchronisées et la possibilité de créer les profils sans mot de passe dans le catalogue. Les comptes Auth existants sont conservés.
+
+Pour créer des comptes de simulation supplémentaires, les scripts Node lisent les variables serveur `DEMO_STUDENT_PASSWORDS` ou `DEMO_PROFESSOR_PASSWORDS`. Chaque valeur est un tableau JSON de chaînes, dans l’ordre des numéros de compte. Garder ces variables et la clé serveur hors du fichier Flutter et du dépôt.
+
+## Vérifications reproductibles
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+(cd frontend && flutter pub get && flutter analyze && flutter test)
+bash tool/check_migrations.sh
+dart tool/benchmark_timetable.dart
+flutter build apk --release --dart-define-from-file=.env
+```
+
+Le contrôle SQL utilise un cluster PostgreSQL éphémère via `pg_virtualenv`, simule les fonctions Auth et charge le seed deux fois. Il vérifie les groupes par année, les salles, les deux périodes de chaque enseignant et la lecture répétée d’une annonce. Le test Flutter utilise deux fichiers SQLite et un serveur simulé. Pour valider Realtime sur le projet déployé, ouvrir le même compte étudiant sur deux appareils, lire une annonce hors ligne sur le premier et contrôler le compteur du second après reconnexion.
+
+Le benchmark mesure le calcul Dart seul sur 20 filières, 240 enseignants, 72 salles et 1 440 séances. Il contrôle les conflits par période. Il ne mesure ni les transferts réseau ni le cas le plus défavorable de la recherche par retour arrière.
+
+## Rapport
+
+Déclarer l’assistance par IA utilisée pour la refactorisation, la persistance et les tests. Décrire les vérifications réalisées par l’équipe et expliquer les choix de gestion d’état.

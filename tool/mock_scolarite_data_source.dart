@@ -1,6 +1,6 @@
-import '../../domain/entities/weekly_timetable.dart';
+import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 
-export '../../domain/entities/weekly_timetable.dart'
+export 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart'
     show CampusRoom, HourBlock, RoomKind, SessionKind, TeachingAssignment;
 
 enum CampusRole { student, teacher, admin }

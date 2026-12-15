@@ -114,8 +114,7 @@ List<ScheduledSession>? generateTimetable({
     }
     kindLoad.update(request.kind, (count) => count + 1, ifAbsent: () => 1);
   }
-  if (requests.length > slots.length * roomList.length ||
-      groupLoad.values.any((load) => load > slots.length) ||
+  if (groupLoad.values.any((load) => load > slots.length) ||
       teacherLoad.values.any((load) => load > slots.length) ||
       kindLoad.entries.any(
         (entry) => entry.value > slots.length * roomsByKind[entry.key]!.length,
@@ -141,31 +140,32 @@ List<ScheduledSession>? generateTimetable({
         continue;
       }
 
-      final triedRoomKinds = <RoomKind>{};
-      for (final room in roomsByKind[request.kind]!) {
-        // Free rooms of the same kind are interchangeable within this slot.
-        if (slot.rooms.contains(room.code) || !triedRoomKinds.add(room.kind)) {
-          continue;
-        }
+      final room = roomsByKind[request.kind]!
+          .where((room) => !slot.rooms.contains(room.code))
+          .firstOrNull;
+      if (room == null) continue;
 
-        slot.groups.addAll(audience);
-        if (teacher != null) slot.teachers.add(teacher);
-        slot.rooms.add(room.code);
-        schedule.add((
-          id: null,
-          session: request,
-          room: room,
-          day: slot.day,
-          hours: slot.hours,
-        ));
+      slot.groups.addAll(audience);
+      if (teacher != null) slot.teachers.add(teacher);
+      slot.rooms.add(room.code);
+      schedule.add((
+        id: null,
+        teacherName: null,
+        session: request,
+        room: room,
+        day: slot.day,
+        hours: slot.hours,
+        effectiveDate: null,
+        cancelled: false,
+        temporaryOriginal: false,
+      ));
 
-        if (placeSession(index + 1)) return true;
+      if (placeSession(index + 1)) return true;
 
-        schedule.removeLast();
-        slot.rooms.remove(room.code);
-        if (teacher != null) slot.teachers.remove(teacher);
-        slot.groups.removeAll(audience);
-      }
+      schedule.removeLast();
+      slot.rooms.remove(room.code);
+      if (teacher != null) slot.teachers.remove(teacher);
+      slot.groups.removeAll(audience);
     }
     return false;
   }

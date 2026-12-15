@@ -5,22 +5,21 @@ mini-projet Développement Mobile 2026–2027.
 
 ## Objectif
 
-L’application devra permettre aux étudiants de la Faculté des Sciences
-d’Oujda de :
+Le profil renvoyé par Supabase détermine l’espace ouvert après connexion.
 
-- choisir leur filière et leur groupe ;
-- consulter leur emploi du temps par jour ou par semaine ;
-- voir les changements de salle ;
-- recevoir des notifications ;
-- consulter le planning hors connexion.
+- Les étudiants consultent leurs deux semestres, les TD et TP de leur groupe et les annonces.
+- Les enseignants consultent leurs séances et peuvent les déplacer ou les annuler.
+- Le gestionnaire publie le planning et traite les demandes de changement définitif.
 
-## Lancer le frontend seul
+## Démarrage
 
-Le dossier [`frontend/`](frontend/README.md) contient l’application Flutter,
-avec un mode démonstration activé par défaut. Pour lancer la version Web,
-exécutez `flutter run -d chrome` depuis `frontend/`. Pour Android, lancez
-`flutter run` ou `flutter build apk` depuis la racine, dont le point d’entrée
-charge la même interface.
+Depuis la racine, configurez le fichier local `.env` décrit dans le [guide Flutter](frontend/README.md).
+
+```bash
+flutter pub get
+flutter run -d chrome --dart-define-from-file=.env
+flutter build apk --release --dart-define-from-file=.env
+```
 
 ## Architecture des fichiers
 
@@ -89,11 +88,9 @@ membres. Aucune clé API ou mot de passe ne doit être ajouté au dépôt.
 
 ## Backend Supabase
 
-Les migrations et données de démarrage sont dans `supabase/`. Le frontend
-Flutter utilise encore les données de démonstration et stocke le groupe choisi
-avec `shared_preferences`.
+Les migrations et données de démarrage sont dans `supabase/`. Flutter lit le planning et les annonces dans Supabase. Le cache utilise SQLite sur Android et `shared_preferences` sur le Web.
 
-Voir [l’état du backend](docs/backend_architecture.md).
+Utilisez `npm run db:check` pour tester les migrations localement et `npm run db:push -- --dry-run` pour prévisualiser la mise à jour. Voir le [guide de déploiement](docs/backend_architecture.md).
 
 ## Dates du sujet
 

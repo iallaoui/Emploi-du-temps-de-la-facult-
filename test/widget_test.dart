@@ -1,12 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:emploi_du_temps_de_la_faculte/main.dart' as app;
+import 'package:emploi_du_temps_frontend/main.dart';
 
 void main() {
-  testWidgets('Displays the shared student dashboard', (tester) async {
-    app.main();
-    await tester.pumpAndSettle();
-
-    expect(find.text('Mes services'), findsOneWidget);
-    expect(find.text('Emploi du temps'), findsWidgets);
+  testWidgets('Une session absente ouvre la connexion', (tester) async {
+    await tester.pumpWidget(const FrontendApp());
+    expect(find.text('Connexion'), findsOneWidget);
+    expect(find.text('Mes services'), findsNothing);
+    expect(find.byTooltip('Annonces'), findsNothing);
   });
 }

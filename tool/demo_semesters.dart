@@ -95,6 +95,8 @@ void main(List<String> args) {
         for (final module in current)
           (
             program: module.cohort,
+            semester: module.semester,
+            moduleTitle: module.title,
             moduleCode: module.key,
             teacherId: teachers[module.key] ?? '',
             sessions: module.sessions,
