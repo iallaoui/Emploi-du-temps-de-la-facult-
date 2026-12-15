@@ -90,7 +90,7 @@ membres. Aucune clé API ou mot de passe ne doit être ajouté au dépôt.
 
 Les migrations et données de démarrage sont dans `supabase/`. Flutter lit le planning et les annonces dans Supabase. Le cache utilise SQLite sur Android et `shared_preferences` sur le Web.
 
-Utilisez `npm run db:check` pour tester les migrations localement et `npm run db:push -- --dry-run` pour prévisualiser la mise à jour. Voir le [guide de déploiement](docs/backend_architecture.md).
+Utilisez `npm run db:check` pour tester les migrations localement et `npm run db:push -- --dry-run` pour prévisualiser la mise à jour. Sur la base existante, passer par ce script pour conserver la compatibilité avec les 39 versions historiques. Voir le [guide de déploiement](docs/backend_architecture.md).
 
 ## Dates du sujet
 
