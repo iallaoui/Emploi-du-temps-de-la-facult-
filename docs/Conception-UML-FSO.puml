@@ -1,0 +1,312 @@
+@startuml 01
+' Cas d’utilisation
+!startsub STYLE
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 15
+skinparam defaultFontColor #183449
+skinparam ArrowColor #375D74
+skinparam ArrowFontColor #183449
+skinparam BackgroundColor white
+skinparam defaultTextAlignment center
+skinparam roundCorner 10
+skinparam stereotypeCBackgroundColor #E0F2EE
+skinparam participantBackgroundColor #E0F2EE
+skinparam participantBorderColor #187365
+skinparam sequenceGroupBackgroundColor #EBF1F6
+skinparam sequenceGroupBorderColor #668398
+skinparam classBackgroundColor #F3F7FA
+skinparam classHeaderBackgroundColor #DBEDEB
+skinparam classBorderColor #41647B
+skinparam usecaseBackgroundColor #EAF5F2
+skinparam usecaseBorderColor #247566
+!endsub
+left to right direction
+actor Étudiant as E
+actor Enseignant as P
+actor Gestionnaire as G
+rectangle "Sous-service Emploi du temps" {
+  usecase "Consulter son planning\net ses groupes de TD et TP" as U1
+  usecase "Lire les annonces" as U2
+  usecase "Consulter son agenda" as U3
+  usecase "Déplacer une séance" as U4
+  usecase "Annuler une occurrence" as U5
+  usecase "Suivre une demande" as U6
+  usecase "Valider ou refuser une\ndemande définitive" as U7
+  usecase "Générer et publier\nles deux périodes" as U8
+  usecase "Vérifier les disponibilités" as U9
+}
+E -- U1
+E -- U2
+P -- U3
+P -- U4
+P -- U5
+P -- U6
+G -- U7
+G -- U8
+U4 ..> U9 : <<include>>
+@enduml
+
+@startuml 02
+!includesub Conception-UML-FSO.puml!STYLE
+' Composants
+skinparam componentBackgroundColor #EBF5F2
+skinparam componentBorderColor #287368
+package "Application Flutter" {
+  [Présentation\nPages, calendrier et cloche] as UI
+  [Domaine\nGénération et occurrences] as D
+  [Données\nDépôts et OfflineStore] as R
+  database "Cache local\nSQLite ou préférences Web" as L
+  UI --> D
+  UI --> R
+  R -left-> D
+  R --> L
+}
+package "Supabase" {
+  [Service principal simulé\nAuth et catalogue] as A
+  [Sous-service planning\nFonctions SQL et règles d’accès] as B
+  [Realtime] as T
+  database "PostgreSQL" as DB
+  A --> DB
+  B --> DB
+  T ..> DB
+}
+R --> A : profil
+R --> B : requêtes
+R --> T : abonnement
+@enduml
+
+@startuml 03
+!includesub Conception-UML-FSO.puml!STYLE
+' Classes métier du référentiel
+hide circle
+skinparam nodesep 90
+class Filière {
+  code
+  nom
+}
+class Étudiant {
+  numéro Apogée
+  année d’études
+  groupe
+}
+class Semestre {
+  numéro de 1 à 6
+  période
+}
+class Module {
+  code et intitulé
+  volumes de cours, TD et TP
+}
+class Affectation {
+  filière, semestre, module
+}
+class Enseignant {
+  code
+  nom
+}
+Filière "1" -right- "0..*" Étudiant : inscrit
+Filière "1" *-- "6" Semestre
+Semestre "1" -right- "0..*" Module : regroupe
+Module "1" -- "0..1" Affectation
+Enseignant "1" -right- "0..*" Affectation : reçoit
+@enduml
+
+@startuml 04
+!includesub Conception-UML-FSO.puml!STYLE
+' Classes métier du planning
+hide circle
+skinparam nodesep 112
+skinparam ranksep 58
+class Planning {
+  identifiant
+  nom et auteur
+}
+class Séance {
+  module et semestre
+  filières et groupe éventuel
+  type, jour et horaires
+}
+class Salle {
+  code et type
+}
+class Changement {
+  portée et état
+  dates initiale et cible
+  annulation
+}
+class Notification {
+  titre et message
+  destinataires
+}
+class Lecture {
+  utilisateur
+  notification
+  date de lecture
+}
+class Compte {
+  identifiant Auth
+}
+Planning "1" *-right- "0..*" Séance : contient
+Séance "0..*" -right- "1" Salle
+Séance "1" *-- "0..*" Changement
+Changement "0..*" -- "0..1" Salle : propose
+Changement "0..1" -left- "0..1" Notification
+Séance "1" -- "0..*" Notification
+Notification "1" *-- "0..*" Lecture
+Compte "1" -left- "0..*" Lecture : consulte
+@enduml
+
+@startuml 05
+!includesub Conception-UML-FSO.puml!STYLE
+hide footbox
+actor Utilisateur as U
+participant "Connexion Flutter" as F
+participant DemoAuthRepository as D
+participant "Supabase Auth" as A
+participant "Service principal simulé" as S
+U -> F : Identifiant et mot de passe
+F -> D : signIn()
+D -> A : signInWithPassword()
+alt Identifiants refusés
+  A --> D : Échec
+  D --> F : Afficher le refus
+else Session ouverte
+  A --> D : Session authentifiée
+  D -> S : resolve_current_identity()
+  S --> D : Identité associée à la session
+  alt Profil reconnu
+    D --> F : Identifiant, rôle, nom et contexte
+    F --> U : Ouvrir l’espace autorisé
+  else Aucun profil
+    D --> F : Refuser l’accès au planning
+  end
+end
+@enduml
+
+@startuml 06
+!includesub Conception-UML-FSO.puml!STYLE
+hide footbox
+actor Gestionnaire as G
+participant "Générateur Flutter" as F
+participant "Domaine Dart" as D
+database "Supabase" as S
+participant "Calendriers" as C
+G -> F : Générer le planning
+F -> S : Lire le catalogue
+S --> F : Catalogue et affectations
+loop Automne puis printemps
+  F -> D : generateTimetable()
+  D -> D : Placer et vérifier
+  D --> F : Résultat
+end
+alt Deux périodes complètes
+  F -> S : replace_generated_plannings()
+  S --> F : Résultat de la transaction
+  S ->> C : Changements via Realtime
+  C -> S : Relire les séances
+  S --> C : Planning personnalisé
+else Placement impossible
+  F --> G : Signaler l’échec
+end
+@enduml
+
+@startuml 07
+!includesub Conception-UML-FSO.puml!STYLE
+hide footbox
+actor Enseignant as P
+participant "Agenda Flutter" as A
+database "Supabase" as S
+participant "Espace étudiant" as E
+P -> A : Modifier une séance
+A -> A : Déterminer la prochaine occurrence
+alt Déplacement temporaire
+  P -> A : Choisir le jour
+  A -> S : available_change_slots() avec date initiale
+  S --> A : Créneaux et salles compatibles
+  P -> A : Choisir un créneau libre et confirmer
+else Annulation ponctuelle
+  P -> A : Confirmer la date à annuler
+end
+A -> S : Enregistrer une exception datée
+alt Exception valide
+  S -> S : Approuver et créer l’annonce
+  S ->> E : Actualiser l’annonce et le planning
+  S --> A : Confirmer le changement
+else Conflit ou date invalide
+  S --> A : Refuser la modification
+end
+@enduml
+
+@startuml 08
+!includesub Conception-UML-FSO.puml!STYLE
+hide footbox
+actor Enseignant as P
+database Supabase as S
+actor Gestionnaire as G
+participant "Espace étudiant" as E
+P -> S : Demander les disponibilités récurrentes
+S --> P : Choix compatibles
+P -> S : Soumettre une modification définitive
+S -> S : Vérifier et enregistrer en attente
+S ->> G : Signaler la demande
+G -> S : review_timetable_change()
+alt Refus
+  S --> P : Demande refusée
+else Accord demandé
+  S -> S : Recontrôler la disponibilité
+  alt Créneau disponible
+    S -> S : Actualiser la séance et l’annonce
+    S ->> E : Diffuser le nouvel horaire
+    S --> P : Demande acceptée
+  else Conflit
+    S --> G : Échec de validation, demande en attente
+  end
+end
+@enduml
+
+@startuml 09
+!includesub Conception-UML-FSO.puml!STYLE
+skinparam stateBackgroundColor #EAF5F2
+skinparam stateBorderColor #257367
+state "En attente" as pending
+state "Approuvé" as approved
+state "Refusé" as rejected
+state "Portée" as scope <<choice>>
+[*] --> scope : Enregistrement valide
+scope --> approved : [temporaire ou annulation ponctuelle]
+scope --> pending : [définitif]
+pending --> pending : Accord impossible après contrôle
+pending --> approved : Accord et disponibilité confirmée
+pending --> rejected : Refus du gestionnaire
+approved --> [*]
+rejected --> [*]
+@enduml
+
+@startuml 10
+!includesub Conception-UML-FSO.puml!STYLE
+hide footbox
+actor Étudiant as E
+participant "Annonces" as A
+participant NotificationRepository as R
+database "Cache du compte" as L
+database "Supabase" as S
+E -> A : Ouvrir les annonces
+A -> R : Charger les annonces et les lectures
+R -> L : Lire les identifiants déjà lus
+alt Réseau disponible
+  R -> S : Récupérer les annonces autorisées
+  S --> R : Annonces et lectures distantes
+  R -> L : Enregistrer les données fusionnées
+else Réseau indisponible
+  R -> L : Relire les annonces mémorisées
+end
+R --> A : Annonces et compteur
+A -> R : Marquer comme lues après affichage
+R -> L : Conserver les identifiants lus
+A --> E : Actualiser le compteur
+opt Synchronisation avec réseau disponible
+  R -> S : mark_timetable_notifications_read()
+  S --> R : Lectures enregistrées
+end
+@enduml

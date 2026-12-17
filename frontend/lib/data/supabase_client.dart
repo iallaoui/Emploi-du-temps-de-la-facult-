@@ -1,3 +1,6 @@
+import 'dart:io' show SocketException;
+import 'dart:async';
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseConfig {
@@ -23,3 +26,23 @@ Future<void> initializeSupabase() async {
 }
 
 SupabaseClient get supabase => Supabase.instance.client;
+
+bool isConnectionError(Object error) =>
+    error is SocketException ||
+    error is ClientException ||
+    error is TimeoutException ||
+    error is AuthRetryableFetchException;
+
+String serviceError(Object error) {
+  if (isConnectionError(error)) {
+    return 'Connexion au serveur impossible. Vérifiez le Wi-Fi ou les données mobiles.';
+  }
+  if (error is AuthException ||
+      error is PostgrestException && error.code == 'PGRST301') {
+    return 'Session expirée. Reconnectez-vous.';
+  }
+  if (error is PostgrestException) {
+    return 'Données indisponibles (Supabase ${error.code ?? 'REST'}).';
+  }
+  return 'Impossible de lire les données (${error.runtimeType}).';
+}

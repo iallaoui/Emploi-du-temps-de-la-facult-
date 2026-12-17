@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:http/http.dart' show ClientException;
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../supabase_client.dart';
@@ -45,11 +44,10 @@ class DemoAuthRepository {
     if (supabase.auth.currentSession == null) return currentProfile = null;
     try {
       return await _loadProfile();
-    } on ClientException {
-      return currentProfile = await _readCachedProfile();
-    } on TimeoutException {
-      return currentProfile = await _readCachedProfile();
-    } on PostgrestException {
+    } catch (error) {
+      if (isConnectionError(error)) {
+        return currentProfile = await _readCachedProfile();
+      }
       return currentProfile = null;
     }
   }
@@ -61,7 +59,9 @@ class DemoAuthRepository {
     final value = identifier.trim().toLowerCase();
     final email = value.contains('@') ? value : '$value@etudiant.faculte.demo';
     try {
-      await supabase.auth.signInWithPassword(email: email, password: password);
+      await supabase.auth
+          .signInWithPassword(email: email, password: password)
+          .timeout(const Duration(seconds: 20));
       return await _loadProfile();
     } on AuthRetryableFetchException {
       rethrow;
@@ -70,19 +70,22 @@ class DemoAuthRepository {
     }
   }
 
+  bool profileSaved = false;
+
   Future<DemoAuthProfile?> _loadProfile() async {
     final key = _profileKey;
     final identity = await supabase
         .rpc('resolve_current_identity')
         .timeout(const Duration(seconds: 10));
     final profile = _profileFromIdentity(identity);
-    if (profile != null) await OfflineStore.instance.save(key, [identity]);
+    profileSaved =
+        profile != null && await OfflineStore.instance.trySave(key, [identity]);
     return currentProfile = profile;
   }
 
   Future<DemoAuthProfile?> _readCachedProfile() async {
-    final rows = await OfflineStore.instance.load(_profileKey);
-    return _profileFromIdentity(rows?.single);
+    final rows = await OfflineStore.instance.tryLoad(_profileKey);
+    return _profileFromIdentity(rows?.singleOrNull);
   }
 
   DemoAuthProfile? _profileFromIdentity(dynamic identity) {

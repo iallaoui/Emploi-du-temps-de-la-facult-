@@ -141,31 +141,55 @@ class SupabaseTimetableRepository {
           },
       ];
 
+  bool calendarSaved = false;
+  bool fromCache = false;
+
   Future<List<ScheduledSession>> sessions() async {
-    final cacheKey = 'calendar_v2_${supabase.auth.currentUser?.id}';
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('Session expirée');
+    return loadCalendar(OfflineStore.instance, uid, () async {
+      final results = await Future.wait<List<Map<String, dynamic>>>([
+        supabase
+            .from('timetable_sessions')
+            .select(
+              'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind), demo_professors(name)',
+            )
+            .not('semester_number', 'is', null)
+            .eq('status', 'scheduled'),
+        supabase
+            .from('timetable_session_changes')
+            .select(
+              'timetable_session_id, original_date, affected_date, room_code, starts_at, ends_at, cancelled',
+            )
+            .eq('scope', 'weekly')
+            .eq('status', 'approved')
+            .order('created_at')
+            .order('id'),
+      ], eagerError: true).timeout(const Duration(seconds: 12));
+      if (supabase.auth.currentUser?.id != uid) {
+        throw const AuthException('Session terminée');
+      }
+      return (results.first, results.last);
+    });
+  }
+
+  Future<List<ScheduledSession>> loadCalendar(
+    OfflineStore store,
+    String uid,
+    Future<(List<Map<String, dynamic>>, List<Map<String, dynamic>>)> Function()
+    fetch,
+  ) async {
+    calendarSaved = false;
+    fromCache = false;
+    final key = 'calendar_v2_$uid';
+    late final (List<Map<String, dynamic>>, List<Map<String, dynamic>>) result;
     try {
-      final rows = await supabase
-          .from('timetable_sessions')
-          .select(
-            'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind), demo_professors(name)',
-          )
-          .not('semester_number', 'is', null)
-          .eq('status', 'scheduled');
-      final changes = await supabase
-          .from('timetable_session_changes')
-          .select(
-            'timetable_session_id, original_date, affected_date, room_code, starts_at, ends_at, cancelled',
-          )
-          .eq('scope', 'weekly')
-          .eq('status', 'approved')
-          .order('created_at')
-          .order('id');
-      final result = calendarRows(rows, changes);
-      await OfflineStore.instance.save(cacheKey, [...rows, ...changes]);
-      return result;
-    } catch (_) {
-      final data = await OfflineStore.instance.load(cacheKey);
+      result = await fetch();
+    } catch (error) {
+      if (!isConnectionError(error)) rethrow;
+      final data = await store.tryLoad(key);
       if (data == null) rethrow;
+      fromCache = true;
       // Les anciennes préférences séparaient les séances et les changements.
       final entries = data
           .expand((row) => row is List ? row : [row])
@@ -175,6 +199,10 @@ class SupabaseTimetableRepository {
         entries.where((r) => r.containsKey('timetable_session_id')).toList(),
       );
     }
+    final (rows, changes) = result;
+    final sessions = calendarRows(rows, changes);
+    calendarSaved = await store.trySave(key, [...rows, ...changes]);
+    return sessions;
   }
 
   Future<void> requestSessionChange({

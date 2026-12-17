@@ -2,6 +2,7 @@ import 'package:emploi_du_temps_frontend/main.dart';
 import 'package:emploi_du_temps_frontend/data/auth/demo_auth_repository.dart';
 import 'package:emploi_du_temps_frontend/presentation/pages/announcements_page.dart';
 import 'package:emploi_du_temps_frontend/presentation/pages/campus_dashboard_page.dart';
+import 'package:emploi_du_temps_frontend/presentation/pages/login_page.dart';
 import 'package:emploi_du_temps_frontend/presentation/pages/professor_dashboard_page.dart';
 import 'package:emploi_du_temps_frontend/presentation/widgets/student_notifications.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,6 +64,91 @@ void main() {
     });
   }
 
+  testWidgets('Connexion puis redimensionnement avec la cloche étudiante', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(1299, 961));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: const LoginPage(),
+        routes: {
+          '/dashboard': (_) => const CampusDashboardPage(),
+          '/announcements': (_) => const AnnouncementsPage(),
+        },
+        builder: (context, child) => NoticeInbox(
+          rows: const [],
+          unread: 2,
+          markRead: () {},
+          refresh: () {},
+          failed: false,
+          child: child!,
+        ),
+      ),
+    );
+    expect(find.byType(StudentBell), findsNothing);
+    Navigator.of(
+      tester.element(find.byType(LoginPage)),
+    ).pushNamedAndRemoveUntil('/dashboard', (_) => false);
+    await tester.pumpAndSettle();
+    for (final width in [1299.0, 375.0, 1299.0, 320.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 872));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ErrorWidget), findsNothing);
+      expect(find.byType(StudentBell), findsOneWidget);
+    }
+    expect(find.text('2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Annonces'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AnnouncementsPage), findsOneWidget);
+    expect(find.byTooltip('Actualiser les annonces'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final bell in [true, false]) {
+    testWidgets('Compteur après ouverture par ${bell ? "cloche" : "menu"}', (
+      tester,
+    ) async {
+      final count = ValueNotifier(2);
+      addTearDown(count.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const CampusDashboardPage(),
+          routes: {'/announcements': (_) => const AnnouncementsPage()},
+          builder: (_, child) => ValueListenableBuilder<int>(
+            valueListenable: count,
+            child: child,
+            builder: (_, unread, child) => NoticeInbox(
+              rows: const [],
+              unread: unread,
+              markRead: () => count.value = 0,
+              refresh: () {},
+              failed: false,
+              child: child!,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('2'), findsOneWidget);
+      await tester.tap(
+        bell ? find.byTooltip('Annonces') : find.text('Annonces').last,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AnnouncementsPage), findsOneWidget);
+      expect(count.value, 0);
+      expect(find.text('2'), findsNothing);
+      count.value = 1;
+      await tester.pumpAndSettle();
+      expect(count.value, 0);
+      Navigator.pop(tester.element(find.byType(AnnouncementsPage)));
+      await tester.pumpAndSettle();
+      count.value = 1;
+      await tester.pumpAndSettle();
+      expect(find.text('1'), findsOneWidget);
+    });
+  }
+
   Widget inbox({VoidCallback? markRead}) => NoticeInbox(
     rows: const [
       {
@@ -107,7 +193,8 @@ void main() {
   testWidgets('La lecture conserve les annonces', (tester) async {
     var calls = 0;
     await tester.pumpWidget(inbox(markRead: () => calls++));
-    await tester.tap(find.text('Marquer toutes comme lues'));
+    expect(calls, 1);
+    await tester.tap(find.text('Tout'));
     await tester.pumpAndSettle();
     expect(calls, 1);
     expect(find.text('Algèbre'), findsOneWidget);

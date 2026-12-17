@@ -61,6 +61,57 @@ void main() {
     );
     expect(occurrencesOn(rows, DateTime(2027, 3, 2)), isEmpty);
   });
+  test('Deux mardis à 16 h pour le même module restent indépendants', () {
+    final schedule = repo.calendarRows(
+      [
+        {...base, 'weekday': 5, 'room_code': 'TD-3', 'group_code': 'INFO-G1'},
+        {
+          ...base,
+          'id': 'b',
+          'weekday': 1,
+          'kind': 'lecture',
+          'starts_at': '10:00',
+          'ends_at': '12:00',
+          'room_code': 'AMPHI-1',
+        },
+      ],
+      [
+        {
+          ...change,
+          'original_date': '2026-12-18',
+          'affected_date': '2026-12-15',
+          'starts_at': '16:00',
+          'ends_at': '18:00',
+          'room_code': 'TD-2',
+        },
+        {
+          ...change,
+          'timetable_session_id': 'b',
+          'original_date': '2026-12-21',
+          'affected_date': '2026-12-22',
+          'starts_at': '16:00',
+          'ends_at': '18:00',
+          'room_code': 'AMPHI-4',
+        },
+      ],
+    );
+    for (final weekly in [true, false]) {
+      List<String> rooms(int day) =>
+          calendarSelection(
+                dec(day),
+                weekly,
+                (date) => occurrencesOn(schedule, date),
+              )
+              .where((item) => item.hours.startHour == 16)
+              .map((item) => item.room.code)
+              .toList();
+      expect(rooms(15), ['TD-2']);
+      expect(rooms(22), ['AMPHI-4']);
+      expect(rooms(29), isEmpty);
+    }
+    expect(occurrencesOn(schedule, dec(18)).single.temporaryOriginal, isTrue);
+    expect(occurrencesOn(schedule, dec(25)).single.effectiveDate, isNull);
+  });
   test('Une annulation remplace le déplacement pour une occurrence', () {
     final cancelled = repo.calendarRows(
       [base],

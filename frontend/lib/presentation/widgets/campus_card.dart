@@ -39,9 +39,15 @@ class CampusBody extends StatelessWidget {
 }
 
 class CampusNotice extends StatelessWidget {
-  const CampusNotice(this.message, {super.key, this.error = true});
+  const CampusNotice(
+    this.message, {
+    super.key,
+    this.error = true,
+    this.onRetry,
+  });
   final String message;
   final bool error;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +65,12 @@ class CampusNotice extends StatelessWidget {
           Expanded(
             child: Text(message, style: TextStyle(color: color)),
           ),
+          if (onRetry != null)
+            IconButton(
+              tooltip: 'Réessayer',
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+            ),
         ],
       ),
     );

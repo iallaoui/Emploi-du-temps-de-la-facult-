@@ -1,3 +1,5 @@
+import '../../data/supabase_client.dart';
+import '../widgets/student_notifications.dart';
 import '../widgets/campus_card.dart';
 import '../../domain/usecases/calendar_occurrences.dart';
 import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
@@ -66,11 +68,11 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
     final List<ScheduledSession> schedule;
     try {
       schedule = await _timetableRepository.sessions();
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Impossible de charger le planning depuis Supabase.';
+        _errorMessage = serviceError(error);
       });
       return;
     }
@@ -90,14 +92,28 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
         backgroundColor: UmpCampusColors.darkBrown,
         foregroundColor: Colors.white,
         title: const Text('Mon planning'),
+        actions: const [StudentBell()],
       ),
       body: CampusBody(
         children: [
           _buildHeader(),
+          if (_timetableRepository.fromCache && _errorMessage == null)
+            const CampusNotice(
+              'Hors connexion · Dernier planning enregistré sur cet appareil.',
+              error: false,
+            ),
           if (_isLoading)
             const Center(child: CircularProgressIndicator())
           else if (_errorMessage != null)
-            CampusNotice(_errorMessage!)
+            CampusNotice(
+              _errorMessage!,
+              onRetry: _selectedGroup.isEmpty
+                  ? null
+                  : () {
+                      setState(() => _isLoading = true);
+                      _loadTimetable();
+                    },
+            )
           else
             _buildSchedule(),
         ],

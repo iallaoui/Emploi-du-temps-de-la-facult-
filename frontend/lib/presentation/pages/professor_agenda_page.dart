@@ -1,3 +1,4 @@
+import '../../data/supabase_client.dart';
 import '../widgets/campus_card.dart';
 import '../widgets/session_change_dialog.dart';
 import '../../domain/usecases/calendar_occurrences.dart';
@@ -21,6 +22,7 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
   final _timetableRepository = SupabaseTimetableRepository();
   List<ScheduledSession>? _schedule;
   bool _loading = true;
+  String? _errorMessage;
   String _selectedTeacherId = '';
   bool _weeklyView = true;
   late final VoidCallback _stopWatching;
@@ -64,12 +66,13 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
       if (!mounted) return;
       setState(() {
         _schedule = schedule;
+        _errorMessage = null;
         _loading = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
-        _schedule = null;
+        _errorMessage = serviceError(error);
         _loading = false;
       });
     }
@@ -101,11 +104,23 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
       body: CampusBody(
         children: [
           _buildHeader(),
+          if (_timetableRepository.fromCache && _errorMessage == null)
+            const CampusNotice(
+              'Hors connexion · Dernier planning enregistré sur cet appareil.',
+              error: false,
+            ),
           if (_myChangeRequests.isNotEmpty) _buildChangeRequests(),
           if (_loading)
             const Center(child: CircularProgressIndicator())
-          else if (_schedule == null)
-            const CampusNotice('Impossible de charger les séances.')
+          else if (_errorMessage != null)
+            CampusNotice(
+              _errorMessage!,
+              onRetry: () {
+                setState(() => _loading = true);
+                _loadSchedule();
+                _loadMyChangeRequests();
+              },
+            )
           else
             _buildAgenda(),
         ],

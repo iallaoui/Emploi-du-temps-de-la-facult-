@@ -51,3 +51,6 @@ app.*.map.json
 node_modules/
 supabase/.temp/
 tmp/
+
+# Identifiants de démonstration remis séparément
+/apk/Comptes-de-test.txt

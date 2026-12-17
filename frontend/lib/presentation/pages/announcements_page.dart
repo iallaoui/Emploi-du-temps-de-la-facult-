@@ -18,6 +18,24 @@ class AnnouncementsPage extends StatefulWidget {
 class _AnnouncementsPageState extends State<AnnouncementsPage> {
   String filter = 'Tout';
   String query = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final inbox = NoticeInbox.of(context);
+    // Les annonces peuvent arriver après l'ouverture ou pendant une alerte.
+    if (ModalRoute.isCurrentOf(context) != true ||
+        inbox.unread == 0 ||
+        inbox.failed) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      final current = context.getInheritedWidgetOfExactType<NoticeInbox>();
+      if (current == inbox) inbox.markRead();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final inbox = NoticeInbox.of(context);
@@ -34,6 +52,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
         backgroundColor: UmpCampusColors.darkBrown,
         foregroundColor: Colors.white,
         title: const Text('Annonces'),
+        actions: const [StudentBell()],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -73,14 +92,6 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                           onSelected: (_) => setState(() => filter = type),
                         ),
                     ],
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: inbox.unread > 0 ? inbox.markRead : null,
-                      icon: const Icon(Icons.done_all_outlined),
-                      label: const Text('Marquer toutes comme lues'),
-                    ),
                   ),
                   if (inbox.failed)
                     TextButton(

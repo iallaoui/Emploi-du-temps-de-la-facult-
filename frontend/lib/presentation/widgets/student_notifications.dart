@@ -164,26 +164,31 @@ class _StudentNotificationsState extends State<StudentNotifications> {
       markRead: markRead,
       refresh: refresh,
       failed: failed,
-      child: Stack(
-        children: [
-          widget.child,
-          if (widget.account != null)
-            Positioned(
-              top: 4,
-              right: 8,
-              child: SafeArea(
-                child: IconButton.filled(
-                  tooltip: 'Annonces',
-                  onPressed: _open,
-                  icon: Badge.count(
-                    count: unread,
-                    isLabelVisible: unread > 0,
-                    child: const Icon(Icons.notifications_outlined),
-                  ),
-                ),
-              ),
-            ),
-        ],
+      child: widget.child,
+    );
+  }
+}
+
+// Les infobulles doivent être sous le Navigator de la page.
+class StudentBell extends StatelessWidget {
+  const StudentBell({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final inbox = context.dependOnInheritedWidgetOfExactType<NoticeInbox>();
+    final unread = inbox?.unread ?? 0;
+    final onAnnouncements =
+        ModalRoute.of(context)?.settings.name == '/announcements';
+    return IconButton(
+      color: Colors.white,
+      tooltip: onAnnouncements ? 'Actualiser les annonces' : 'Annonces',
+      onPressed: onAnnouncements
+          ? inbox?.refresh
+          : () => Navigator.pushNamed(context, '/announcements'),
+      icon: Badge.count(
+        count: unread,
+        isLabelVisible: unread > 0,
+        child: const Icon(Icons.notifications_outlined),
       ),
     );
   }

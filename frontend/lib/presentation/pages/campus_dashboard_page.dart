@@ -1,3 +1,4 @@
+import '../widgets/student_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import '../widgets/ump_logo.dart';
 import '../widgets/service_tile.dart';
@@ -40,6 +41,11 @@ class CampusDashboardPage extends StatelessWidget {
                       style: TextStyle(color: Colors.white),
                     ),
                   ),
+                  if (wide)
+                    const Align(
+                      alignment: Alignment.centerRight,
+                      child: StudentBell(),
+                    ),
                   const Divider(),
                   for (final service in services)
                     ListTile(
@@ -67,6 +73,7 @@ class CampusDashboardPage extends StatelessWidget {
           ? null
           : AppBar(
               title: const Text('SUITE CAMPUS'),
+              actions: const [StudentBell()],
               backgroundColor: UmpCampusColors.darkBrown,
               foregroundColor: Colors.white,
             ),

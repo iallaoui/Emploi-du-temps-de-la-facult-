@@ -34,6 +34,26 @@ class OfflineStore {
     ),
   );
 
+  // Une panne du stockage local ne doit pas invalider une réponse du serveur.
+  Future<bool> trySave(String key, List rows) async {
+    try {
+      await save(key, rows);
+      return true;
+    } catch (error) {
+      debugPrint('Écriture du cache indisponible (${error.runtimeType})');
+      return false;
+    }
+  }
+
+  Future<List?> tryLoad(String key) async {
+    try {
+      return await load(key);
+    } catch (error) {
+      debugPrint('Lecture du cache indisponible (${error.runtimeType})');
+      return null;
+    }
+  }
+
   Future<void> save(String key, List rows) async {
     final value = jsonEncode(rows);
     if (kIsWeb) {

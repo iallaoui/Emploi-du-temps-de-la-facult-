@@ -1,3 +1,5 @@
+import 'package:emploi_du_temps_frontend/data/supabase_timetable_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,6 +26,69 @@ void main() {
     await second.close();
     await dir.delete(recursive: true);
   });
+  final planning = SupabaseTimetableRepository();
+  final course = <String, dynamic>{
+    'id': 'a',
+    'program_codes': ['INFO'],
+    'semester_number': 1,
+    'module_code': 'ALG',
+    'kind': 'lecture',
+    'weekday': 2,
+    'starts_at': '08:00',
+    'ends_at': '10:00',
+    'room_code': 'AMPHI-1',
+  };
+  test(
+    'Planning hors ligne après réouverture, isolé par compte et appareil',
+    () async {
+      Never offline() => throw const SocketException('offline');
+      for (final uid in ['student', 'professor']) {
+        await planning.loadCalendar(
+          first,
+          uid,
+          () async => ([course], <Map<String, dynamic>>[]),
+        );
+        expect(planning.calendarSaved, isTrue);
+        await first.close();
+        final cached = await planning.loadCalendar(first, uid, offline);
+        expect(cached.single.room.code, 'AMPHI-1');
+        expect(planning.fromCache, isTrue);
+        await expectLater(
+          planning.loadCalendar(second, uid, offline),
+          throwsA(isA<SocketException>()),
+        );
+        await expectLater(
+          planning.loadCalendar(
+            first,
+            uid,
+            () async => throw const PostgrestException(message: 'denied'),
+          ),
+          throwsA(isA<PostgrestException>()),
+        );
+        await planning.loadCalendar(
+          first,
+          uid,
+          () async => (<Map<String, dynamic>>[], <Map<String, dynamic>>[]),
+        );
+        expect(await planning.loadCalendar(first, uid, offline), isEmpty);
+      }
+      await expectLater(
+        planning.loadCalendar(first, 'other', offline),
+        throwsA(isA<SocketException>()),
+      );
+    },
+  );
+
+  test('Une erreur SQLite ne masque pas les séances en ligne', () async {
+    final rows = await planning.loadCalendar(
+      _BrokenStore(),
+      'student',
+      () async => ([course], <Map<String, dynamic>>[]),
+    );
+    expect(rows.single.id, 'a');
+    expect(planning.calendarSaved, isFalse);
+  });
+
   test('SQLite v1 conserve les listes vides et l’ordre des séances', () async {
     final db = await databaseFactoryFfi.openDatabase(
       first.path,
@@ -100,4 +165,10 @@ void main() {
       expect((await client(first).refresh()).read, {'a', 'b'});
     },
   );
+}
+
+class _BrokenStore extends OfflineStore {
+  @override
+  Future<void> save(String key, List rows) async =>
+      throw Exception('storage unavailable');
 }

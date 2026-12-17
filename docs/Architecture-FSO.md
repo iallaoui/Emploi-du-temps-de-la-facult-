@@ -1,5 +1,11 @@
 # Architecture du planning
 
+## Le sous-service dans le système universitaire
+
+Le service principal est responsable des comptes, des inscriptions et du catalogue. Dans la démonstration, Supabase Auth et les tables de scolarité simulent ce service. Après la connexion, le serveur détermine le rôle et le contexte de l’utilisateur. Le sous-service gère les séances, les demandes de modification et les annonces.
+
+Les [diagrammes UML](Conception-UML-FSO.pdf) décrivent les acteurs et les composants (pages 1 et 2), les relations entre les données (pages 3 et 4), la connexion et la publication (pages 5 et 6), les changements (pages 7 à 9) et la lecture des annonces (page 10).
+
 ## Trois couches
 
 - **Domain** contient les entités, les contraintes de salles et de groupes, la génération des deux périodes et le calcul des occurrences par date. Ces règles peuvent être testées sans Flutter ni connexion.
