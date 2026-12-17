@@ -35,7 +35,7 @@ class CampusDashboardPage extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 children: [
                   const ListTile(
-                    leading: Icon(Icons.school_outlined, color: Colors.white),
+                    leading: UmpCampusMark(size: 40),
                     title: Text(
                       'Faculté des Sciences Oujda',
                       style: TextStyle(color: Colors.white),

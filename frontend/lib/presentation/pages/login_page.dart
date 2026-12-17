@@ -261,7 +261,12 @@ class _BrandPanel extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          UmpCampusMark(size: compact ? 76 : 92),
+          Image.asset(
+            'assets/logo/logo_horizontal.png',
+            width: compact ? 300 : 420,
+            fit: BoxFit.contain,
+            semanticLabel: 'Emploi du temps, Faculté des Sciences d’Oujda',
+          ),
           const SizedBox(height: 18),
           const Text(
             'UNIVERSITÉ MOHAMMED PREMIER OUJDA',

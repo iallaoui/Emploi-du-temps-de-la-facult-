@@ -22,17 +22,14 @@ class UmpCampusMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: UmpCampusColors.accentOrange,
-        borderRadius: BorderRadius.circular(size * 0.2),
-      ),
-      child: Icon(
-        Icons.school_outlined,
-        size: size * 0.46,
-        color: Colors.white,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.2),
+      child: Image.asset(
+        'assets/logo/app_icon.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        semanticLabel: 'Logo Emploi du temps',
       ),
     );
   }
