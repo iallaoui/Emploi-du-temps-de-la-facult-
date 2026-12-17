@@ -13,8 +13,18 @@ class OfflineStore {
   static const _schema =
       'CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL)';
 
-  Future<Database>
-  get _db => _opening ??= (factory ?? databaseFactory).openDatabase(
+  Future<Database> get _db async {
+    final opening = _opening ??= _open();
+    try {
+      return await opening;
+    } catch (_) {
+      // Réessayer au prochain accès après une erreur temporaire d’ouverture.
+      if (identical(_opening, opening)) _opening = null;
+      rethrow;
+    }
+  }
+
+  Future<Database> _open() => (factory ?? databaseFactory).openDatabase(
     path,
     options: OpenDatabaseOptions(
       version: 2,

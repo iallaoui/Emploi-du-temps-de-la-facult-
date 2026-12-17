@@ -62,13 +62,10 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
 
   Future<void> _loadSchedule() async {
     try {
-      final schedule = await _timetableRepository.sessions();
-      if (!mounted) return;
-      setState(() {
-        _schedule = schedule;
-        _errorMessage = null;
-        _loading = false;
-      });
+      final schedule = await _timetableRepository.sessions(
+        onCached: _loading ? _showSchedule : null,
+      );
+      _showSchedule(schedule);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -76,6 +73,15 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
         _loading = false;
       });
     }
+  }
+
+  void _showSchedule(List<ScheduledSession> schedule) {
+    if (!mounted) return;
+    setState(() {
+      _schedule = schedule;
+      _errorMessage = null;
+      _loading = false;
+    });
   }
 
   String get _selectedTeacherName =>
@@ -106,7 +112,7 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
           _buildHeader(),
           if (_timetableRepository.fromCache && _errorMessage == null)
             const CampusNotice(
-              'Hors connexion · Dernier planning enregistré sur cet appareil.',
+              'Dernier planning enregistré sur cet appareil.',
               error: false,
             ),
           if (_myChangeRequests.isNotEmpty) _buildChangeRequests(),

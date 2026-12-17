@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../supabase_client.dart';
-
+import '../notification_repository.dart';
 import '../offline_store.dart';
+import '../supabase_client.dart';
+import '../supabase_timetable_repository.dart';
 
 enum DemoRole { student, professor, generator }
 
@@ -38,17 +39,49 @@ class DemoAuthRepository {
   DemoAuthProfile? get currentProfile => profileChanges.value;
   set currentProfile(DemoAuthProfile? profile) =>
       profileChanges.value = profile;
-  String get _profileKey => 'profile_${supabase.auth.currentUser?.id}';
+  bool offlineReady = false;
 
   Future<DemoAuthProfile?> restoreSession() async {
-    if (supabase.auth.currentSession == null) return currentProfile = null;
+    final uid = supabase.auth.currentSession?.user.id;
+    if (uid == null) return currentProfile = null;
+    final rows = await OfflineStore.instance.tryLoad('profile_$uid');
     try {
-      return await _loadProfile();
-    } catch (error) {
-      if (isConnectionError(error)) {
-        return currentProfile = await _readCachedProfile();
+      final saved = _profileFromIdentity(rows?.singleOrNull);
+      if (saved != null &&
+          !saved.isGenerator &&
+          supabase.auth.currentUser?.id == uid) {
+        return currentProfile = saved;
       }
+    } catch (_) {
+      // Un ancien profil illisible doit être resynchronisé.
+    }
+    try {
+      return currentProfile = await _loadProfile(uid);
+    } catch (_) {
       return currentProfile = null;
+    }
+  }
+
+  Future<void> refreshRestoredProfile(DemoAuthProfile saved) async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null || saved.isGenerator || currentProfile != saved) return;
+    try {
+      final fresh = await _loadProfile(uid);
+      if (currentProfile != saved || supabase.auth.currentUser?.id != uid) {
+        return;
+      }
+      currentProfile = fresh;
+      if (fresh != null && !fresh.isGenerator) {
+        unawaited(_syncCalendar());
+      }
+    } catch (error) {
+      // Une interruption du réseau ne ferme pas la session locale.
+      if (currentProfile == saved &&
+          (supabase.auth.currentSession == null ||
+              error is AuthException && !isConnectionError(error) ||
+              error is PostgrestException && error.code == 'PGRST301')) {
+        currentProfile = null;
+      }
     }
   }
 
@@ -56,13 +89,25 @@ class DemoAuthRepository {
     required String identifier,
     required String password,
   }) async {
+    offlineReady = false;
     final value = identifier.trim().toLowerCase();
     final email = value.contains('@') ? value : '$value@etudiant.faculte.demo';
     try {
-      await supabase.auth
+      final response = await supabase.auth
           .signInWithPassword(email: email, password: password)
           .timeout(const Duration(seconds: 20));
-      return await _loadProfile();
+      final uid = response.user?.id;
+      if (uid == null) return null;
+      final profile = await _loadProfile(uid);
+      if (profile != null && !profile.isGenerator) {
+        final results = await Future.wait([
+          _syncCalendar(),
+          if (profile.isStudent) _syncInbox(profile.accountId),
+        ]);
+        offlineReady = _profileSaved && results.every((saved) => saved);
+      }
+      if (supabase.auth.currentUser?.id != uid) return null;
+      return currentProfile = profile;
     } on AuthRetryableFetchException {
       rethrow;
     } on AuthException {
@@ -70,22 +115,49 @@ class DemoAuthRepository {
     }
   }
 
-  bool profileSaved = false;
+  Future<bool> _syncCalendar() async {
+    try {
+      final planning = SupabaseTimetableRepository();
+      await planning.sessions();
+      return planning.calendarSaved;
+    } catch (error) {
+      debugPrint(
+        'Synchronisation du planning indisponible (${error.runtimeType})',
+      );
+      return false;
+    }
+  }
 
-  Future<DemoAuthProfile?> _loadProfile() async {
-    final key = _profileKey;
+  Future<bool> _syncInbox(String account) async {
+    try {
+      await NotificationRepository.current(
+        account,
+      ).refresh(requireOnline: true);
+      return true;
+    } catch (error) {
+      debugPrint(
+        'Synchronisation des annonces indisponible (${error.runtimeType})',
+      );
+      return false;
+    }
+  }
+
+  bool _profileSaved = false;
+
+  Future<DemoAuthProfile?> _loadProfile(String uid) async {
     final identity = await supabase
         .rpc('resolve_current_identity')
         .timeout(const Duration(seconds: 10));
+    if (supabase.auth.currentUser?.id != uid) return null;
     final profile = _profileFromIdentity(identity);
-    profileSaved =
-        profile != null && await OfflineStore.instance.trySave(key, [identity]);
-    return currentProfile = profile;
-  }
-
-  Future<DemoAuthProfile?> _readCachedProfile() async {
-    final rows = await OfflineStore.instance.tryLoad(_profileKey);
-    return _profileFromIdentity(rows?.singleOrNull);
+    if (profile == null) {
+      await OfflineStore.instance.remove('profile_$uid');
+      return null;
+    }
+    _profileSaved = await OfflineStore.instance.trySave('profile_$uid', [
+      identity,
+    ]);
+    return profile;
   }
 
   DemoAuthProfile? _profileFromIdentity(dynamic identity) {
@@ -110,9 +182,16 @@ class DemoAuthRepository {
   }
 
   Future<void> signOut() async {
-    final key = _profileKey;
-    await supabase.auth.signOut();
+    final key = 'profile_${supabase.auth.currentUser?.id}';
+    try {
+      await supabase.auth.signOut().timeout(const Duration(seconds: 5));
+    } catch (error) {
+      if (supabase.auth.currentSession != null || !isConnectionError(error)) {
+        rethrow;
+      }
+    }
     currentProfile = null;
+    offlineReady = false;
     await OfflineStore.instance.remove(key);
   }
 }

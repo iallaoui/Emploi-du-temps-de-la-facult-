@@ -1,5 +1,4 @@
 import '../../data/supabase_client.dart';
-import '../../data/supabase_timetable_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth/demo_auth_repository.dart';
@@ -38,21 +37,11 @@ class _LoginPageState extends State<LoginPage> {
       _error = null;
     });
     DemoAuthProfile? profile;
-    bool ready = false;
     try {
       profile = await auth.signIn(
         identifier: _emailController.text,
         password: _passwordController.text,
       );
-      if (profile != null && !profile.isGenerator) {
-        final planning = SupabaseTimetableRepository();
-        try {
-          await planning.sessions();
-          ready = auth.profileSaved && planning.calendarSaved;
-        } catch (_) {
-          // L’accès en ligne reste possible même si la synchronisation échoue.
-        }
-      }
     } catch (error) {
       if (mounted) {
         setState(
@@ -75,9 +64,11 @@ class _LoginPageState extends State<LoginPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            ready
-                ? 'Planning enregistré sur cet appareil pour la consultation hors ligne.'
-                : 'Planning non synchronisé. Ouvrez votre planning avec Internet avant de passer hors ligne.',
+            auth.offlineReady
+                ? profile.isStudent
+                      ? 'Planning et annonces enregistrés sur cet appareil pour la consultation hors ligne.'
+                      : 'Planning enregistré sur cet appareil pour la consultation hors ligne.'
+                : 'Synchronisation incomplète. Relancez l’application avec Internet avant de passer hors ligne.',
           ),
         ),
       );

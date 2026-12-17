@@ -17,8 +17,23 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('fr_FR');
   await initializeSupabase();
-  final profile = await DemoAuthRepository.instance.restoreSession();
+  final auth = DemoAuthRepository.instance;
+  final profile = await auth.restoreSession();
   runApp(FrontendApp(initialProfile: profile));
+  if (profile != null && !profile.isGenerator) {
+    await auth.refreshRestoredProfile(profile);
+    final fresh = auth.currentProfile;
+    if (fresh?.role != profile.role ||
+        fresh?.accountId != profile.accountId ||
+        fresh?.group != profile.group ||
+        fresh?.studyYear != profile.studyYear ||
+        fresh?.semester != profile.semester) {
+      campusNavigator.currentState?.pushNamedAndRemoveUntil(
+        fresh?.homeRoute ?? '/login',
+        (_) => false,
+      );
+    }
+  }
 }
 
 class FrontendApp extends StatelessWidget {

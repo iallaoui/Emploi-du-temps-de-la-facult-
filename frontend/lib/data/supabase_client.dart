@@ -1,4 +1,4 @@
-import 'dart:io' show SocketException;
+import 'dart:io' show HttpException, SocketException, TlsException;
 import 'dart:async';
 import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -29,6 +29,8 @@ SupabaseClient get supabase => Supabase.instance.client;
 
 bool isConnectionError(Object error) =>
     error is SocketException ||
+    error is HttpException ||
+    error is TlsException ||
     error is ClientException ||
     error is TimeoutException ||
     error is AuthRetryableFetchException;

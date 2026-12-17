@@ -51,7 +51,7 @@ class _StudentNotificationsState extends State<StudentNotifications> {
     repository = null;
     if (account == null) return;
     repository = NotificationRepository.current(account);
-    refresh();
+    refresh(showCached: true);
     channel = supabase
         .channel('student-notices-$account')
         .onPostgresChanges(
@@ -105,11 +105,21 @@ class _StudentNotificationsState extends State<StudentNotifications> {
         });
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh({bool showCached = false}) async {
     final repo = repository;
     if (repo == null) return;
     final ticket = ++revision;
     try {
+      if (showCached) {
+        final saved = await repo.cached();
+        if (!mounted || repo != repository) return;
+        if (saved != null && rows.isEmpty) {
+          setState(() {
+            rows = saved.rows;
+            read = saved.read;
+          });
+        }
+      }
       final result = await repo.refresh();
       if (!mounted || ticket != revision) return;
       setState(() {

@@ -144,64 +144,88 @@ class SupabaseTimetableRepository {
   bool calendarSaved = false;
   bool fromCache = false;
 
-  Future<List<ScheduledSession>> sessions() async {
+  Future<List<ScheduledSession>> sessions({
+    void Function(List<ScheduledSession>)? onCached,
+  }) async {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) throw const AuthException('Session expirée');
-    return loadCalendar(OfflineStore.instance, uid, () async {
-      final results = await Future.wait<List<Map<String, dynamic>>>([
-        supabase
-            .from('timetable_sessions')
-            .select(
-              'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind), demo_professors(name)',
-            )
-            .not('semester_number', 'is', null)
-            .eq('status', 'scheduled'),
-        supabase
-            .from('timetable_session_changes')
-            .select(
-              'timetable_session_id, original_date, affected_date, room_code, starts_at, ends_at, cancelled',
-            )
-            .eq('scope', 'weekly')
-            .eq('status', 'approved')
-            .order('created_at')
-            .order('id'),
-      ], eagerError: true).timeout(const Duration(seconds: 12));
-      if (supabase.auth.currentUser?.id != uid) {
-        throw const AuthException('Session terminée');
-      }
-      return (results.first, results.last);
-    });
+    return loadCalendar(
+      OfflineStore.instance,
+      uid,
+      () async {
+        final results = await Future.wait<List<Map<String, dynamic>>>([
+          supabase
+              .from('timetable_sessions')
+              .select(
+                'id, program_codes, semester_number, group_code, module_code, module_title, professor_code, room_code, kind, weekday, starts_at, ends_at, rooms(code, kind), demo_professors(name)',
+              )
+              .not('semester_number', 'is', null)
+              .eq('status', 'scheduled'),
+          supabase
+              .from('timetable_session_changes')
+              .select(
+                'timetable_session_id, original_date, affected_date, room_code, starts_at, ends_at, cancelled',
+              )
+              .eq('scope', 'weekly')
+              .eq('status', 'approved')
+              .order('created_at')
+              .order('id'),
+        ], eagerError: true).timeout(const Duration(seconds: 12));
+        if (supabase.auth.currentUser?.id != uid) {
+          throw const AuthException('Session terminée');
+        }
+        return (results.first, results.last);
+      },
+      onCached: onCached == null
+          ? null
+          : (sessions) {
+              if (supabase.auth.currentUser?.id == uid) onCached(sessions);
+            },
+    );
   }
 
   Future<List<ScheduledSession>> loadCalendar(
     OfflineStore store,
     String uid,
     Future<(List<Map<String, dynamic>>, List<Map<String, dynamic>>)> Function()
-    fetch,
-  ) async {
+    fetch, {
+    void Function(List<ScheduledSession>)? onCached,
+  }) async {
     calendarSaved = false;
     fromCache = false;
     final key = 'calendar_v2_$uid';
+    final cached = await store.tryLoad(key);
+    List<ScheduledSession>? previous;
+    if (cached != null) {
+      try {
+        // Les anciennes préférences séparaient les séances et les changements.
+        final entries = cached
+            .expand((row) => row is List ? row : [row])
+            .cast<Map<String, dynamic>>();
+        previous = calendarRows(
+          entries.where((r) => r.containsKey('id')).toList(),
+          entries.where((r) => r.containsKey('timetable_session_id')).toList(),
+        );
+      } catch (_) {
+        // Un ancien cache illisible sera remplacé après la prochaine réponse.
+      }
+    }
+    if (previous != null && onCached != null) {
+      fromCache = true;
+      onCached(previous);
+    }
     late final (List<Map<String, dynamic>>, List<Map<String, dynamic>>) result;
     try {
       result = await fetch();
     } catch (error) {
-      if (!isConnectionError(error)) rethrow;
-      final data = await store.tryLoad(key);
-      if (data == null) rethrow;
+      if (!isConnectionError(error) || previous == null) rethrow;
       fromCache = true;
-      // Les anciennes préférences séparaient les séances et les changements.
-      final entries = data
-          .expand((row) => row is List ? row : [row])
-          .cast<Map<String, dynamic>>();
-      return calendarRows(
-        entries.where((r) => r.containsKey('id')).toList(),
-        entries.where((r) => r.containsKey('timetable_session_id')).toList(),
-      );
+      return previous;
     }
     final (rows, changes) = result;
     final sessions = calendarRows(rows, changes);
     calendarSaved = await store.trySave(key, [...rows, ...changes]);
+    fromCache = false;
     return sessions;
   }
 

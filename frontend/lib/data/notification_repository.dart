@@ -33,16 +33,19 @@ class NotificationRepository {
               'id, scope, title, message, created_at, timetable_notification_reads(notification_id)',
             )
             .inFilter('audience', ['students', 'all'])
-            .order('created_at', ascending: false);
+            .order('created_at', ascending: false)
+            .timeout(const Duration(seconds: 12));
         checkUser();
         return rows;
       },
       (ids) async {
         checkUser();
-        await supabase.rpc(
-          'mark_timetable_notifications_read',
-          params: {'p_ids': ids.toList()},
-        );
+        await supabase
+            .rpc(
+              'mark_timetable_notifications_read',
+              params: {'p_ids': ids.toList()},
+            )
+            .timeout(const Duration(seconds: 12));
       },
     );
   }
@@ -51,6 +54,8 @@ class NotificationRepository {
   final Future<List<Notice>> Function() fetch;
   final Future<void> Function(Set<String>) acknowledge;
   final _lock = Lock();
+  final _refreshLock = Lock();
+  String get _notifications => 'notifications_$uid';
   String get _reads => 'reads_$uid';
   Future<Set<String>> _local() async =>
       (await store.load(_reads, legacyKey: 'read_notifications_$account') ?? [])
@@ -63,29 +68,39 @@ class NotificationRepository {
     await store.save(_reads, read.toList());
   });
 
-  // Reads are monotone. The local difference doubles as a durable outbox.
-  Future<InboxSnapshot> refresh() => _lock.synchronized(() async {
-    final key = 'notifications_$uid';
-    final read = await _local();
-    final List<Notice> rows;
-    try {
-      rows = await fetch();
-    } catch (_) {
-      final cached = await store.load(key);
-      if (cached == null) rethrow;
-      return (rows: cached.cast<Notice>(), read: read);
-    }
-    final remote = <String>{
-      for (final row in rows)
-        if ((row['timetable_notification_reads'] as List).isNotEmpty)
-          row['id'] as String,
-    };
-    final visible = rows.map((row) => row['id'] as String).toSet();
-    read.addAll(remote);
-    await store.save(_reads, read.toList());
-    await store.save(key, rows);
-    final pending = read.intersection(visible).difference(remote);
-    if (pending.isNotEmpty) await acknowledge(pending);
-    return (rows: rows, read: read);
+  Future<InboxSnapshot?> cached() => _lock.synchronized(() async {
+    final rows = await store.tryLoad(_notifications);
+    if (rows == null) return null;
+    return (rows: rows.cast<Notice>(), read: await _local());
   });
+
+  // Le réseau ne doit pas bloquer la lecture locale des annonces.
+  Future<InboxSnapshot> refresh({bool requireOnline = false}) =>
+      _refreshLock.synchronized(() async {
+        final List<Notice> rows;
+        try {
+          rows = await fetch();
+        } catch (error) {
+          if (requireOnline || !isConnectionError(error)) rethrow;
+          final previous = await cached();
+          if (previous == null) rethrow;
+          return previous;
+        }
+        final remote = <String>{
+          for (final row in rows)
+            if ((row['timetable_notification_reads'] as List).isNotEmpty)
+              row['id'] as String,
+        };
+        final visible = rows.map((row) => row['id'] as String).toSet();
+        final read = await _lock.synchronized(() async {
+          final local = await _local()
+            ..addAll(remote);
+          await store.save(_reads, local.toList());
+          await store.save(_notifications, rows);
+          return local;
+        });
+        final pending = read.intersection(visible).difference(remote);
+        if (pending.isNotEmpty) await acknowledge(pending);
+        return (rows: rows, read: read);
+      });
 }

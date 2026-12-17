@@ -71,7 +71,7 @@ Le service principal de l’université gère les comptes et les données de sco
 | [Domaine](frontend/lib/domain/) | Génération des deux périodes, contraintes de salles et calcul des séances par date. |
 | [Données](frontend/lib/data/) | Accès à Supabase, synchronisation en temps réel et cache local par compte. |
 
-Pour consulter votre planning hors connexion, connectez-vous avec Internet sur l’appareil et attendez le message **« Planning enregistré sur cet appareil »**. Vous pouvez ensuite fermer et rouvrir l’application sans réseau. Le bouton **Déconnexion** ferme la session et une nouvelle connexion nécessite Internet.
+À la première connexion avec Internet, l’application enregistre automatiquement le profil, le planning et, pour les étudiants, les annonces. Attendez la confirmation de l’enregistrement avant de couper Internet. Vous pouvez ensuite fermer et rouvrir l’application sans réseau, même si vous n’avez pas encore ouvert votre planning. Le bouton **Déconnexion** ferme la session et une nouvelle connexion nécessite Internet.
 
 Les séances et les annonces déjà synchronisées sont conservées dans **SQLite** sur Android et dans **SharedPreferences** sur le Web. Les nouvelles annonces et les modifications arrivent au retour du réseau.
 

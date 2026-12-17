@@ -65,17 +65,21 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
       });
       return;
     }
-    final List<ScheduledSession> schedule;
     try {
-      schedule = await _timetableRepository.sessions();
+      final schedule = await _timetableRepository.sessions(
+        onCached: _isLoading ? _showSchedule : null,
+      );
+      _showSchedule(schedule);
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
         _errorMessage = serviceError(error);
       });
-      return;
     }
+  }
+
+  void _showSchedule(List<ScheduledSession> schedule) {
     if (!mounted) return;
     setState(() {
       _schedule = schedule;
@@ -99,7 +103,7 @@ class _MyTimetablePageState extends State<MyTimetablePage> {
           _buildHeader(),
           if (_timetableRepository.fromCache && _errorMessage == null)
             const CampusNotice(
-              'Hors connexion · Dernier planning enregistré sur cet appareil.',
+              'Dernier planning enregistré sur cet appareil.',
               error: false,
             ),
           if (_isLoading)
