@@ -8,21 +8,12 @@ class OfflineStore {
   static final instance = OfflineStore();
   final DatabaseFactory? factory;
   final String path;
-  Future<Database>? _opening;
+  Database? _database;
 
   static const _schema =
       'CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL)';
 
-  Future<Database> get _db async {
-    final opening = _opening ??= _open();
-    try {
-      return await opening;
-    } catch (_) {
-      // Réessayer au prochain accès après une erreur temporaire d’ouverture.
-      if (identical(_opening, opening)) _opening = null;
-      rethrow;
-    }
-  }
+  Future<Database> get _db async => _database ??= await _open();
 
   Future<Database> _open() => (factory ?? databaseFactory).openDatabase(
     path,
@@ -55,9 +46,10 @@ class OfflineStore {
     }
   }
 
-  Future<List?> tryLoad(String key) async {
+  Future<T?> tryLoad<T>(String key, T Function(List) decode) async {
     try {
-      return await load(key);
+      final rows = await load(key);
+      return rows == null ? null : decode(rows);
     } catch (error) {
       debugPrint('Lecture du cache indisponible (${error.runtimeType})');
       return null;
@@ -107,8 +99,7 @@ class OfflineStore {
   }
 
   Future<void> close() async {
-    final db = await _opening;
-    await db?.close();
-    _opening = null;
+    await _database?.close();
+    _database = null;
   }
 }

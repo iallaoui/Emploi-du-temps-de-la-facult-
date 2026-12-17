@@ -23,6 +23,7 @@ class DemoAuthProfile {
   final String? group;
   final int? semester;
   final int? studyYear;
+  Record get timetableKey => (role, accountId, group, semester, studyYear);
   String get homeRoute => switch (role) {
     DemoRole.student => '/dashboard',
     DemoRole.professor => '/professor-dashboard',
@@ -44,17 +45,12 @@ class DemoAuthRepository {
   Future<DemoAuthProfile?> restoreSession() async {
     final uid = supabase.auth.currentSession?.user.id;
     if (uid == null) return currentProfile = null;
-    final rows = await OfflineStore.instance.tryLoad('profile_$uid');
-    try {
-      final saved = _profileFromIdentity(rows?.singleOrNull);
-      if (saved != null &&
-          !saved.isGenerator &&
-          supabase.auth.currentUser?.id == uid) {
-        return currentProfile = saved;
-      }
-    } catch (_) {
-      // Un ancien profil illisible doit être resynchronisé.
-    }
+    final saved = await OfflineStore.instance.tryLoad(
+      'profile_$uid',
+      (rows) => _profileFromIdentity(rows.singleOrNull),
+    );
+    if (supabase.auth.currentUser?.id != uid) return currentProfile = null;
+    if (saved != null && !saved.isGenerator) return currentProfile = saved;
     try {
       return currentProfile = await _loadProfile(uid);
     } catch (_) {
@@ -64,7 +60,7 @@ class DemoAuthRepository {
 
   Future<void> refreshRestoredProfile(DemoAuthProfile saved) async {
     final uid = supabase.auth.currentUser?.id;
-    if (uid == null || saved.isGenerator || currentProfile != saved) return;
+    if (uid == null) return;
     try {
       final fresh = await _loadProfile(uid);
       if (currentProfile != saved || supabase.auth.currentUser?.id != uid) {
@@ -72,14 +68,12 @@ class DemoAuthRepository {
       }
       currentProfile = fresh;
       if (fresh != null && !fresh.isGenerator) {
-        unawaited(_syncCalendar());
+        unawaited(_syncOffline());
       }
     } catch (error) {
       // Une interruption du réseau ne ferme pas la session locale.
-      if (currentProfile == saved &&
-          (supabase.auth.currentSession == null ||
-              error is AuthException && !isConnectionError(error) ||
-              error is PostgrestException && error.code == 'PGRST301')) {
+      if (currentProfile != saved || isConnectionError(error)) return;
+      if (supabase.auth.currentSession == null || isSessionError(error)) {
         currentProfile = null;
       }
     }
@@ -100,11 +94,10 @@ class DemoAuthRepository {
       if (uid == null) return null;
       final profile = await _loadProfile(uid);
       if (profile != null && !profile.isGenerator) {
-        final results = await Future.wait([
-          _syncCalendar(),
-          if (profile.isStudent) _syncInbox(profile.accountId),
-        ]);
-        offlineReady = _profileSaved && results.every((saved) => saved);
+        final synced = await _syncOffline(
+          student: profile.isStudent ? profile.accountId : null,
+        );
+        offlineReady = _profileSaved && synced;
       }
       if (supabase.auth.currentUser?.id != uid) return null;
       return currentProfile = profile;
@@ -115,29 +108,17 @@ class DemoAuthRepository {
     }
   }
 
-  Future<bool> _syncCalendar() async {
+  Future<bool> _syncOffline({String? student}) async {
+    final planning = SupabaseTimetableRepository();
     try {
-      final planning = SupabaseTimetableRepository();
-      await planning.sessions();
+      await Future.wait([
+        planning.sessions(),
+        if (student != null)
+          NotificationRepository.current(student).refresh(requireOnline: true),
+      ]);
       return planning.calendarSaved;
     } catch (error) {
-      debugPrint(
-        'Synchronisation du planning indisponible (${error.runtimeType})',
-      );
-      return false;
-    }
-  }
-
-  Future<bool> _syncInbox(String account) async {
-    try {
-      await NotificationRepository.current(
-        account,
-      ).refresh(requireOnline: true);
-      return true;
-    } catch (error) {
-      debugPrint(
-        'Synchronisation des annonces indisponible (${error.runtimeType})',
-      );
+      debugPrint('Synchronisation incomplète (${error.runtimeType})');
       return false;
     }
   }

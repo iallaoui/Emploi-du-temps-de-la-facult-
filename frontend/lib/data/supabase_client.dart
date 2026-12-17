@@ -35,12 +35,15 @@ bool isConnectionError(Object error) =>
     error is TimeoutException ||
     error is AuthRetryableFetchException;
 
+bool isSessionError(Object error) =>
+    error is AuthException ||
+    error is PostgrestException && error.code == 'PGRST301';
+
 String serviceError(Object error) {
   if (isConnectionError(error)) {
     return 'Connexion au serveur impossible. Vérifiez le Wi-Fi ou les données mobiles.';
   }
-  if (error is AuthException ||
-      error is PostgrestException && error.code == 'PGRST301') {
+  if (isSessionError(error)) {
     return 'Session expirée. Reconnectez-vous.';
   }
   if (error is PostgrestException) {

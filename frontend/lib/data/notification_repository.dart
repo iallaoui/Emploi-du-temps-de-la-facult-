@@ -69,9 +69,12 @@ class NotificationRepository {
   });
 
   Future<InboxSnapshot?> cached() => _lock.synchronized(() async {
-    final rows = await store.tryLoad(_notifications);
+    final rows = await store.tryLoad(
+      _notifications,
+      (data) => data.cast<Notice>(),
+    );
     if (rows == null) return null;
-    return (rows: rows.cast<Notice>(), read: await _local());
+    return (rows: rows, read: await _local());
   });
 
   // Le réseau ne doit pas bloquer la lecture locale des annonces.

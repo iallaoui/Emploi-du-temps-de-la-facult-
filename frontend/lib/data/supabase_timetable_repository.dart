@@ -194,22 +194,7 @@ class SupabaseTimetableRepository {
     calendarSaved = false;
     fromCache = false;
     final key = 'calendar_v2_$uid';
-    final cached = await store.tryLoad(key);
-    List<ScheduledSession>? previous;
-    if (cached != null) {
-      try {
-        // Les anciennes préférences séparaient les séances et les changements.
-        final entries = cached
-            .expand((row) => row is List ? row : [row])
-            .cast<Map<String, dynamic>>();
-        previous = calendarRows(
-          entries.where((r) => r.containsKey('id')).toList(),
-          entries.where((r) => r.containsKey('timetable_session_id')).toList(),
-        );
-      } catch (_) {
-        // Un ancien cache illisible sera remplacé après la prochaine réponse.
-      }
-    }
+    final previous = await store.tryLoad(key, _decodeCalendar);
     if (previous != null && onCached != null) {
       fromCache = true;
       onCached(previous);
@@ -227,6 +212,17 @@ class SupabaseTimetableRepository {
     calendarSaved = await store.trySave(key, [...rows, ...changes]);
     fromCache = false;
     return sessions;
+  }
+
+  List<ScheduledSession> _decodeCalendar(List data) {
+    // Les anciennes préférences séparaient les séances et les changements.
+    final rows = data
+        .expand((row) => row is List ? row : [row])
+        .cast<Map<String, dynamic>>();
+    return calendarRows(
+      rows.where((r) => r.containsKey('id')).toList(),
+      rows.where((r) => r.containsKey('timetable_session_id')).toList(),
+    );
   }
 
   Future<void> requestSessionChange({

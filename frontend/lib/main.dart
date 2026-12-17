@@ -23,11 +23,7 @@ Future<void> main() async {
   if (profile != null && !profile.isGenerator) {
     await auth.refreshRestoredProfile(profile);
     final fresh = auth.currentProfile;
-    if (fresh?.role != profile.role ||
-        fresh?.accountId != profile.accountId ||
-        fresh?.group != profile.group ||
-        fresh?.studyYear != profile.studyYear ||
-        fresh?.semester != profile.semester) {
+    if (fresh?.timetableKey != profile.timetableKey) {
       campusNavigator.currentState?.pushNamedAndRemoveUntil(
         fresh?.homeRoute ?? '/login',
         (_) => false,

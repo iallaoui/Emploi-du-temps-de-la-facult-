@@ -109,24 +109,18 @@ class _StudentNotificationsState extends State<StudentNotifications> {
     final repo = repository;
     if (repo == null) return;
     final ticket = ++revision;
-    try {
-      if (showCached) {
-        final saved = await repo.cached();
-        if (!mounted || repo != repository) return;
-        if (saved != null && rows.isEmpty) {
-          setState(() {
-            rows = saved.rows;
-            read = saved.read;
-          });
-        }
-      }
-      final result = await repo.refresh();
-      if (!mounted || ticket != revision) return;
+    void show(InboxSnapshot? inbox) {
+      if (!mounted || ticket != revision || inbox == null) return;
       setState(() {
-        rows = result.rows;
-        read = result.read;
+        rows = inbox.rows;
+        read = inbox.read;
         failed = false;
       });
+    }
+
+    try {
+      if (showCached) show(await repo.cached());
+      show(await repo.refresh());
     } catch (_) {
       if (mounted && ticket == revision) setState(() => failed = true);
     }
