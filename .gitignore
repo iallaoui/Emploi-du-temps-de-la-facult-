@@ -61,4 +61,4 @@ tmp/
 *.keystore
 key.properties
 *.apk
-!/apk/Emploi-UMP-lecture-auto.apk
+!/apk/Emploi-du-temps-Faculte.apk

@@ -1,7 +1,7 @@
 name: emploi_du_temps_frontend
 description: "Frontend autonome de l'application Emploi du temps UMP Oujda."
 publish_to: 'none'
-version: 1.0.4+5
+version: 1.0.5+6
 
 environment:
   sdk: ^3.11.0

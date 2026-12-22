@@ -4,7 +4,7 @@
 
 Application Flutter pour **Android et le Web**. Le gestionnaire publie les emplois du temps des filières INFO et SMA. Chaque enseignant retrouve ses séances et chaque étudiant consulte les cours et les changements qui le concernent.
 
-[**Télécharger l’APK Android**](apk/Emploi-UMP-lecture-auto.apk?raw=true) · [Rapport](docs/Rapport-FSO.pdf) · [Cahier des charges](docs/Cahier-des-charges-FSO.pdf) · [Diagrammes UML](docs/Conception-UML-FSO.pdf) · [UML détaillée](docs/Conception-UML-FSO-detaillee.pdf) · [Architecture](docs/Architecture-FSO.md)
+[**Télécharger l’APK Android**](apk/Emploi-du-temps-Faculte.apk?raw=true) · [Rapport](docs/Rapport-FSO.pdf) · [Cahier des charges](docs/Cahier-des-charges-FSO.pdf) · [Diagrammes UML](docs/Conception-UML-FSO.pdf) · [UML détaillée](docs/Conception-UML-FSO-detaillee.pdf) · [Architecture](docs/Architecture-FSO.md)
 
 ## Essayer les trois espaces
 
