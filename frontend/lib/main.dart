@@ -7,7 +7,6 @@ import 'presentation/pages/campus_dashboard_page.dart';
 import 'presentation/pages/login_page.dart';
 import 'presentation/pages/my_timetable_page.dart';
 import 'presentation/pages/professor_agenda_page.dart';
-import 'presentation/pages/professor_dashboard_page.dart';
 import 'presentation/pages/timetable_generator_page.dart';
 import 'presentation/pages/admin_changes_page.dart';
 import 'data/supabase_client.dart';
@@ -70,8 +69,7 @@ Route<dynamic> _guardedRoute(RouteSettings settings) {
   final page = switch (path) {
     '/' ||
     '/dashboard' when profile?.isStudent == true => const CampusDashboardPage(),
-    '/professor-dashboard' when profile?.isProfessor == true =>
-      const ProfessorDashboardPage(),
+    '/professor-dashboard' ||
     '/professor-agenda' when profile?.isProfessor == true =>
       const ProfessorAgendaPage(),
     '/generator' when profile?.isGenerator == true =>

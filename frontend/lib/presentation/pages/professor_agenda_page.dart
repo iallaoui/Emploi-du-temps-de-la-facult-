@@ -9,6 +9,7 @@ import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/planning_panel.dart';
+import '../widgets/service_tile.dart';
 import '../widgets/ump_logo.dart';
 
 class ProfessorAgendaPage extends StatefulWidget {
@@ -102,11 +103,7 @@ class _ProfessorAgendaPageState extends State<ProfessorAgendaPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: UmpCampusColors.pageBackground,
-      appBar: AppBar(
-        backgroundColor: UmpCampusColors.darkBrown,
-        foregroundColor: Colors.white,
-        title: const Text('Mon agenda professeur'),
-      ),
+      appBar: homeAppBar(context, 'Mon agenda professeur'),
       body: CampusBody(
         children: [
           _buildHeader(),

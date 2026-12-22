@@ -2,6 +2,43 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/auth/demo_auth_repository.dart';
 import 'ump_logo.dart';
 
+AppBar homeAppBar(
+  BuildContext context,
+  String title, {
+  int pendingCount = 0,
+  VoidCallback? onRequests,
+}) {
+  final compact = MediaQuery.sizeOf(context).width < 520;
+  final requestsIcon = Badge.count(
+    count: pendingCount,
+    isLabelVisible: pendingCount > 0,
+    child: const Icon(Icons.fact_check_outlined),
+  );
+  return AppBar(
+    automaticallyImplyLeading: false,
+    backgroundColor: UmpCampusColors.darkBrown,
+    foregroundColor: Colors.white,
+    title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+    actions: [
+      if (onRequests != null)
+        if (compact)
+          IconButton(
+            tooltip: 'Demandes',
+            onPressed: onRequests,
+            icon: requestsIcon,
+          )
+        else
+          TextButton.icon(
+            onPressed: onRequests,
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            icon: requestsIcon,
+            label: const Text('Demandes'),
+          ),
+      LogoutButton(compact: compact),
+    ],
+  );
+}
+
 class LogoutButton extends StatelessWidget {
   const LogoutButton({super.key, this.compact = false});
   final bool compact;

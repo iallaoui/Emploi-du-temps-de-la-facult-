@@ -4,7 +4,7 @@
 
 Application Flutter pour **Android et le Web**. Le gestionnaire publie les emplois du temps des filières INFO et SMA. Chaque enseignant retrouve ses séances et chaque étudiant consulte les cours et les changements qui le concernent.
 
-[**Télécharger l’APK Android**](apk/Emploi-UMP-lecture-auto.apk?raw=true) · [Cahier des charges](docs/Cahier-des-charges-FSO.pdf) · [Diagrammes UML](docs/Conception-UML-FSO.pdf) · [Architecture](docs/Architecture-FSO.md)
+[**Télécharger l’APK Android**](apk/Emploi-UMP-lecture-auto.apk?raw=true) · [Rapport](docs/Rapport-FSO.pdf) · [Cahier des charges](docs/Cahier-des-charges-FSO.pdf) · [Diagrammes UML](docs/Conception-UML-FSO.pdf) · [UML détaillée](docs/Conception-UML-FSO-detaillee.pdf) · [Architecture](docs/Architecture-FSO.md)
 
 ## Essayer les trois espaces
 
@@ -13,7 +13,7 @@ Installez l’APK sur Android et connectez-vous à Internet pour la première co
 | Rôle | Identifiant | Parcours à essayer |
 |---|---|---|
 | Étudiant | `26000001` | Ouvrir **Emploi du temps**, comparer les vues Jour et Semaine, puis toucher la cloche pour lire les annonces. |
-| Enseignant | `enseignant01@faculte.demo` | Ouvrir **Mon agenda**, choisir **Modifier la séance** et consulter les salles disponibles pour un autre jour. |
+| Enseignant | `enseignant01@faculte.demo` | Dans l’agenda ouvert à la connexion, choisir **Modifier la séance** et consulter les salles disponibles pour un autre jour. |
 | Gestionnaire | `admin@faculte.demo` | Filtrer le planning par filière et semestre, puis ouvrir **Demandes** pour consulter les changements en attente. |
 
 Ces comptes sont réservés à la démonstration. Les mots de passe sont communiqués séparément à l’enseignant. Déconnectez-vous avant de changer de compte.
@@ -61,15 +61,52 @@ flutter build apk --release --dart-define-from-file=.env
 
 Flutter produit le fichier `build/app/outputs/flutter-apk/app-release.apk`.
 
-## Architecture du sous-service
+## Architecture du code
 
 Le service principal de l’université gère les comptes et les données de scolarité. Pour la démonstration, **Supabase Auth** et les tables de simulation reproduisent ce service. Après connexion, la fonction `resolve_current_identity()` renvoie le profil et le rôle. Le sous-service utilise ces données pour gérer les plannings, les demandes et les annonces.
 
-| Couche Flutter | Responsabilités |
-|---|---|
-| [Présentation](frontend/lib/presentation/) | Écrans des trois rôles, calendrier, formulaires et cloche de notifications. |
-| [Domaine](frontend/lib/domain/) | Génération des deux périodes, contraintes de salles et calcul des séances par date. |
-| [Données](frontend/lib/data/) | Accès à Supabase, synchronisation en temps réel et cache local par compte. |
+### Organisation du dépôt
+
+Le point d’entrée [lib/main.dart](lib/main.dart) délègue le démarrage à [frontend/lib/main.dart](frontend/lib/main.dart). Ce dernier initialise le calendrier en français et Supabase, restaure la session et choisit l’écran d’accueil selon le rôle.
+
+```text
+frontend/
+├── lib/
+│   ├── main.dart                 Démarrage et contrôle des routes
+│   ├── presentation/
+│   │   ├── pages/                Écrans étudiant, enseignant et gestionnaire
+│   │   └── widgets/              Calendrier, cartes, formulaires et notifications
+│   ├── domain/
+│   │   ├── entities/             Séances, salles, groupes et créneaux
+│   │   └── usecases/             Génération et calcul des séances par date
+│   └── data/
+│       ├── auth/                 Connexion et restauration du profil
+│       ├── supabase_client.dart
+│       ├── supabase_timetable_repository.dart
+│       ├── notification_repository.dart
+│       └── offline_store.dart
+└── test/                         Tests du domaine, des écrans et du mode hors ligne
+supabase/
+├── migrations/                   Schéma, droits d’accès et fonctions SQL
+└── seed.sql                      Données de scolarité simulées
+scripts/                          Création des comptes de démonstration
+tool/                             Tests SQL, déploiement et mesure des performances
+```
+
+### Comment les trois couches collaborent
+
+Voici le parcours des données depuis l’ouverture de l’écran de gestion jusqu’à la publication.
+
+1. **Présentation.** La [page de génération](frontend/lib/presentation/pages/timetable_generator_page.dart) demande au dépôt les ressources de toutes les filières. Les filtres de l’écran servent uniquement à consulter le résultat.
+2. **Données.** La méthode `generatorData()` du [dépôt des plannings](frontend/lib/data/supabase_timetable_repository.dart) lit les affectations, les volumes horaires, les groupes et les salles dans Supabase. Elle les convertit en [objets Dart](frontend/lib/domain/entities/weekly_timetable.dart) utilisables sans connexion à la base.
+3. **Domaine.** Au clic sur **Générer le planning**, Flutter lance le calcul en Dart avec `compute(generatePeriods, …)`. [generatePeriods](frontend/lib/domain/usecases/generate_periods.dart) regroupe toutes les filières par période, S1/S3/S5 puis S2/S4/S6. Pour chacune, [generateTimetable](frontend/lib/domain/usecases/generate_timetable.dart) effectue une recherche en profondeur avec retour arrière. Si un choix bloque la suite, le moteur libère la salle, l’enseignant et les groupes avant d’essayer un autre créneau.
+4. **Publication.** Si les deux périodes sont complètes, le dépôt envoie les séances à `replace_generated_plannings`. Cette fonction PostgreSQL vérifie le rôle du gestionnaire et remplace ses deux plannings dans une seule transaction. Si le calcul échoue, le planning publié reste disponible.
+
+Les trois espaces utilisent [occurrencesOn](frontend/lib/domain/usecases/calendar_occurrences.dart) pour déterminer les séances d’une date précise. Cette fonction applique les déplacements temporaires et les annulations à la semaine concernée.
+
+### État, notifications et mode hors ligne
+
+Les pages utilisent `setState` pour les choix locaux, comme la date et les filtres. Le [dépôt d’authentification](frontend/lib/data/auth/demo_auth_repository.dart) partage le profil actif via un `ValueNotifier`. À la racine, un `ValueListenableBuilder` active [StudentNotifications](frontend/lib/presentation/widgets/student_notifications.dart) pour le compte étudiant. La cloche et le compteur restent ainsi synchronisés pendant la navigation.
 
 À la première connexion avec Internet, l’application enregistre automatiquement le profil, le planning et, pour les étudiants, les annonces. Attendez la confirmation de l’enregistrement avant de couper Internet. Vous pouvez ensuite fermer et rouvrir l’application sans réseau, même si vous n’avez pas encore ouvert votre planning. Le bouton **Déconnexion** ferme la session et une nouvelle connexion nécessite Internet.
 

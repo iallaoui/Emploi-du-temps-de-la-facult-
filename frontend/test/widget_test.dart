@@ -3,7 +3,7 @@ import 'package:emploi_du_temps_frontend/data/auth/demo_auth_repository.dart';
 import 'package:emploi_du_temps_frontend/presentation/pages/announcements_page.dart';
 import 'package:emploi_du_temps_frontend/presentation/pages/campus_dashboard_page.dart';
 import 'package:emploi_du_temps_frontend/presentation/pages/login_page.dart';
-import 'package:emploi_du_temps_frontend/presentation/pages/professor_dashboard_page.dart';
+import 'package:emploi_du_temps_frontend/presentation/widgets/service_tile.dart';
 import 'package:emploi_du_temps_frontend/presentation/widgets/student_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,7 +29,7 @@ void main() {
 
   for (final entry in {
     DemoRole.student: '/dashboard',
-    DemoRole.professor: '/professor-dashboard',
+    DemoRole.professor: '/professor-agenda',
     DemoRole.generator: '/generator',
   }.entries) {
     test('Accueil de ${entry.key.name}', () {
@@ -44,13 +44,43 @@ void main() {
     });
   }
 
-  testWidgets('Le professeur dispose de son agenda sans annonces', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: ProfessorDashboardPage()));
-    expect(find.text('Mon agenda'), findsOneWidget);
-    expect(find.text('Annonces'), findsNothing);
-  });
+  for (final width in [320.0, 1024.0]) {
+    testWidgets('Agenda et demandes à $width pixels', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 700);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      var opened = false;
+      Widget home({bool admin = false, int count = 0}) => MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            appBar: homeAppBar(
+              context,
+              admin ? 'Génération du planning' : 'Mon agenda professeur',
+              pendingCount: count,
+              onRequests: admin ? () => opened = true : null,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(home());
+      expect(find.byType(LogoutButton), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
+      expect(find.byIcon(Icons.fact_check_outlined), findsNothing);
+      expect(find.text('Annonces'), findsNothing);
+      await tester.pumpWidget(home(admin: true, count: 3));
+      expect(find.text('3'), findsOneWidget);
+      await tester.tap(
+        width < 520 ? find.byTooltip('Demandes') : find.text('Demandes'),
+      );
+      expect(opened, isTrue);
+      await tester.pumpWidget(home(admin: true));
+      await tester.pumpAndSettle();
+      expect(find.text('0'), findsNothing);
+      expect(find.text('3'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final width in [360, 1280]) {
     testWidgets('Services étudiants à $width pixels', (tester) async {

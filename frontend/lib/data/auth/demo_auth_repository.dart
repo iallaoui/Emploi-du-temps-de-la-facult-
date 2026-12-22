@@ -26,7 +26,7 @@ class DemoAuthProfile {
   Record get timetableKey => (role, accountId, group, semester, studyYear);
   String get homeRoute => switch (role) {
     DemoRole.student => '/dashboard',
-    DemoRole.professor => '/professor-dashboard',
+    DemoRole.professor => '/professor-agenda',
     DemoRole.generator => '/generator',
   };
   bool get isStudent => role == DemoRole.student;

@@ -282,6 +282,11 @@ class SupabaseTimetableRepository {
     };
   }
 
+  Future<int> pendingChangeCount() => supabase
+      .from('timetable_session_changes')
+      .count()
+      .eq('status', 'pending');
+
   Future<List<Map<String, dynamic>>> pendingChanges() async {
     final rows = await supabase
         .from('timetable_session_changes')

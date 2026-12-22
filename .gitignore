@@ -54,3 +54,11 @@ tmp/
 
 # Identifiants de démonstration remis séparément
 /apk/Comptes-de-test.txt
+
+# Archives locales, signatures Android et builds hors livraison
+/docs/Captures-FSO.zip
+*.jks
+*.keystore
+key.properties
+*.apk
+!/apk/Emploi-UMP-lecture-auto.apk

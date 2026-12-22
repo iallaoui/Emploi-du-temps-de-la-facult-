@@ -1,7 +1,6 @@
 import '../widgets/service_tile.dart';
 import '../widgets/campus_card.dart';
 import '../widgets/generated_planning.dart';
-import '../widgets/change_review_card.dart';
 import 'package:flutter/foundation.dart';
 import 'package:emploi_du_temps_frontend/domain/entities/weekly_timetable.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,7 +28,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   List<TeachingAssignment> _assignments = const [];
   Map<String, List<String>> _groupsByProgram = const {};
   List<CampusRoom> _rooms = const [];
-  List<Map<String, dynamic>> _pendingChanges = const [];
+  int _pendingCount = 0;
 
   late final VoidCallback _stopWatching;
   @override
@@ -51,7 +50,7 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
   }
 
   void _refreshPlanning() {
-    _loadPendingChanges();
+    _loadPendingCount();
     _loadExistingSchedule();
   }
 
@@ -69,10 +68,10 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
     }
   }
 
-  Future<void> _loadPendingChanges() async {
+  Future<void> _loadPendingCount() async {
     try {
-      final changes = await _timetableRepository.pendingChanges();
-      if (mounted) setState(() => _pendingChanges = changes);
+      final count = await _timetableRepository.pendingChangeCount();
+      if (mounted) setState(() => _pendingCount = count);
     } catch (_) {}
   }
 
@@ -162,28 +161,18 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
     }
     return Scaffold(
       backgroundColor: UmpCampusColors.pageBackground,
-      appBar: AppBar(
-        backgroundColor: UmpCampusColors.darkBrown,
-        foregroundColor: Colors.white,
-        automaticallyImplyLeading: false,
-        title: const Text('Génération du planning'),
-        actions: [
-          TextButton.icon(
-            onPressed: () => Navigator.of(context).pushNamed('/admin/changes'),
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
-            icon: const Icon(Icons.fact_check_outlined),
-            label: MediaQuery.sizeOf(context).width >= 520
-                ? const Text('Demandes')
-                : const SizedBox.shrink(),
-          ),
-          LogoutButton(compact: MediaQuery.sizeOf(context).width < 520),
-          const SizedBox(width: 8),
-        ],
+      appBar: homeAppBar(
+        context,
+        'Génération du planning',
+        pendingCount: _pendingCount,
+        onRequests: () async {
+          await Navigator.of(context).pushNamed('/admin/changes');
+          if (mounted) _refreshPlanning();
+        },
       ),
       body: CampusBody(
         children: [
           _buildIntroduction(),
-          _buildPendingChanges(),
           if (_errorMessage != null) CampusNotice(_errorMessage!),
           if (_schedule != null)
             GeneratedPlanning(
@@ -198,44 +187,6 @@ class _TimetableGeneratorPageState extends State<TimetableGeneratorPage> {
               'Aucun planning publié. Lancez la génération.',
               error: false,
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPendingChanges() {
-    return CampusCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Demandes de changement',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-              ),
-              if (_pendingChanges.isNotEmpty)
-                CircleAvatar(
-                  radius: 14,
-                  child: Text('${_pendingChanges.length}'),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (_pendingChanges.isEmpty)
-            const Text(
-              'Aucune demande en attente.',
-              style: TextStyle(color: UmpCampusColors.textMuted),
-            )
-          else
-            for (final change in _pendingChanges)
-              ChangeReviewCard(
-                key: ValueKey(change["id"]),
-                change: change,
-                onReviewed: _refreshPlanning,
-              ),
         ],
       ),
     );
